@@ -21,7 +21,7 @@ set(_recast_cache
     "${DEPENDENCY_CACHE_ROOT}/Release/${DEPENDENCY_CACHE_PLATFORM}")
 string(
   SHA256 _recast_identity
-  "${CMAKE_HOST_SYSTEM_NAME};${CMAKE_HOST_SYSTEM_PROCESSOR};${RECAST_HOST_CXX};${RECAST_LLVM_DEV_ROOT}"
+  "${PROJECT_SOURCE_DIR}/deps/recast;${CMAKE_HOST_SYSTEM_NAME};${CMAKE_HOST_SYSTEM_PROCESSOR};${RECAST_HOST_CXX};${RECAST_LLVM_DEV_ROOT}"
 )
 set(_recast_build "${_recast_cache}/build/recast-7a83dc9/${_recast_identity}")
 if(CMAKE_HOST_WIN32)
