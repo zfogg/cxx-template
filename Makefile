@@ -41,7 +41,7 @@ rebuild:
 	$(MAKE) build
 
 clean-deps:
-	cmake -E rm -rf .deps-cache
+	cmake -E rm -rf .cmake-cache
 
 format:
 	dprint fmt --incremental=false

@@ -355,14 +355,7 @@ def main() -> int:
         for file in ("README.md", "LICENSE", "NOTICE", "VERSION"):
             shutil.copy2(ROOT / file, stage / file)
         add_binding_sources(stage)
-        cache_build = (
-            ROOT
-            / ".deps-cache"
-            / "Release"
-            / {"windows": "Windows", "macos": "macOS", "linux": "Linux"}[args.os]
-            / "build"
-        )
-        # Honor an explicit platform override, notably for Docker or WSL.
+        # Use the configured cache rather than guessing the target platform.
         cache_entry = next(
             (
                 line.split("=", 1)[1]
@@ -373,8 +366,9 @@ def main() -> int:
             ),
             None,
         )
-        if cache_entry:
-            cache_build = Path(cache_entry)
+        if not cache_entry:
+            raise ValueError("configured dependency build cache is missing")
+        cache_build = Path(cache_entry)
         package_crates(stage, cache_build, version, os.environ.copy())
         name = f"{identity['repository_name']}-v{version}-{args.os}-{args.arch}"
         write_archive(stage, args.output.resolve(), name)

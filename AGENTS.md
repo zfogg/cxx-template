@@ -2,7 +2,7 @@
 
 Keep production code in `src/`, public C headers in `include/`, tests in `tests/`, and optional bindings in `ffi/`. Use CMake 4.5+, Ninja, Clang and LLD by default; support the configured compiler overrides. Run `make build`, `make test`, and `make format-check` for relevant changes. Use `make docs` for documentation changes and `make release` to validate a release locally. Report only checks actually run.
 
-Dependency sources and build products belong in `.deps-cache/<configuration>/<platform>/{src,build}`; do not commit caches or build products. Reuse the pinned cmake-utils cache launcher and visibility/export checks instead of duplicating them. Keep compiler and linker flags target-scoped. Do not add unnecessary dependencies.
+Dependency sources and build products belong in `.cmake-cache/<configuration>/{src,build}/<platform>`; Docker and WSL insert their distribution before the configuration. Do not commit caches or build products. Reuse the pinned cmake-utils cache launcher and visibility/export checks instead of duplicating them. Keep compiler and linker flags target-scoped. Do not add unnecessary dependencies.
 
 Raplace generates version metadata; change its templates or configuration, never generated files, and do not bypass generation. Preserve content-aware outputs and incremental Ninja behavior. A no-op build must not compile or link again. Keep the version implementation separate so Git-state changes have limited impact.
 

@@ -84,7 +84,7 @@ with tempfile.TemporaryDirectory(prefix="coverage-raw-", dir=build) as directory
         "--format=lcov",
         f"--instr-profile={merged}",
         str(objects[0]),
-        "--ignore-filename-regex=([/\\\\]\\.deps-cache[/\\\\]|[/\\\\]deps[/\\\\])",
+        "--ignore-filename-regex=([/\\\\]\\.cmake-cache[/\\\\]|[/\\\\]deps[/\\\\])",
     ]
     for obj in objects[1:]:
         command.extend(["--object", str(obj)])

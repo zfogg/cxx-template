@@ -11,50 +11,62 @@ import venv
 
 root = Path(__file__).resolve().parent.parent
 system = platform.system()
-if os.environ.get("CXX_TEMPLATE_DOCKER_DISTRO"):
-    distro = os.environ["CXX_TEMPLATE_DOCKER_DISTRO"].lower()
-    if not re.fullmatch(r"[a-z0-9_-]+", distro):
-        raise SystemExit("invalid Docker distribution identifier")
-    cache_platform = Path("Docker") / distro
-elif system == "Windows":
-    cache_platform = Path("Windows")
-elif system == "Darwin":
-    cache_platform = Path("macOS")
-elif Path("/.dockerenv").is_file():
-    release = Path("/etc/os-release")
-    match = (
-        re.search(
-            r'^ID=["\']?([A-Za-z0-9_-]+)',
+cache_root = root / ".cmake-cache"
+distro = os.environ.get("CXX_TEMPLATE_DOCKER_DISTRO")
+if distro or Path("/.dockerenv").is_file():
+    if not distro:
+        release = Path("/etc/os-release")
+        match = re.search(
+            r"^ID=[\"']?([A-Za-z0-9_-]+)",
             release.read_text(encoding="utf-8"),
             re.MULTILINE,
         )
-        if release.is_file()
-        else None
-    )
-    cache_platform = Path("Docker") / (match.group(1).lower() if match else "unknown")
+        distro = match.group(1) if match else "unknown"
+    cache_root /= "docker"
 elif os.environ.get("WSL_DISTRO_NAME"):
-    distro = re.sub(r"[^a-z0-9_-]", "-", os.environ["WSL_DISTRO_NAME"].lower())
-    distro = (
-        "ubuntu"
-        if distro.startswith("ubuntu")
-        else "arch"
-        if distro.startswith("arch")
-        else distro
+    distro = os.environ["WSL_DISTRO_NAME"]
+    cache_root /= "wsl"
+if distro:
+    distro = distro.lower()
+    if not re.fullmatch(r"[a-z0-9_.-]+", distro):
+        raise SystemExit("invalid container or WSL distribution identifier")
+    distro = next(
+        (
+            name
+            for prefix, name in (
+                ("ubuntu", "Ubuntu"),
+                ("arch", "Arch"),
+                ("fedora", "Fedora"),
+                ("debian", "Debian"),
+            )
+            if distro == prefix
+            or distro.startswith(prefix + "-")
+            or distro.startswith(prefix + ".")
+        ),
+        distro,
     )
-    cache_platform = Path("WSL") / distro
+    cache_root /= distro
+arch = platform.machine().lower()
+if arch in {"x86_64", "amd64", "x64"}:
+    arch = "amd64"
+elif arch in {"aarch64", "arm64"}:
+    arch = "arm64"
 else:
-    cache_platform = Path("Linux")
+    raise SystemExit(f"unsupported bootstrap architecture: {arch}")
+target = (
+    {"Windows": "Windows", "Darwin": "macOS", "Linux": "Linux"}[system] + "-" + arch
+)
 build_type = os.environ.get("CXX_TEMPLATE_SETUP_BUILD_TYPE", "Release")
 if build_type not in {"Debug", "Release", "RelWithDebInfo", "MinSizeRel"}:
     raise SystemExit(f"unsupported build type: {build_type}")
-base = root / ".deps-cache" / build_type / cache_platform
-environment = base / "build" / "ci-tools"
+base = cache_root / build_type
+environment = base / "build" / target / "ci-tools"
 bin_dir = environment / ("Scripts" if os.name == "nt" else "bin")
 python = bin_dir / ("python.exe" if os.name == "nt" else "python")
 if not python.is_file():
     venv.EnvBuilder(with_pip=True).create(environment)
 env = os.environ.copy()
-env["PIP_CACHE_DIR"] = str(base / "src" / "pip")
+env["PIP_CACHE_DIR"] = str(base / "src" / target / "pip")
 env["PIP_DISABLE_PIP_VERSION_CHECK"] = "1"
 subprocess.run(
     [

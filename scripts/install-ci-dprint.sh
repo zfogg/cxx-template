@@ -4,7 +4,7 @@ set -euo pipefail
 # GitHub's trusted formatter job runs on Linux x86-64. Pin the release asset
 # and verify its digest before executing it; downloaded tools stay in cache.
 root=$(git rev-parse --show-toplevel)
-directory="$root/.deps-cache/Debug/Linux/build/dprint-0.66.1"
+directory="$root/.cmake-cache/Debug/build/Linux-amd64/dprint-0.66.1"
 archive="$directory/dprint.zip"
 mkdir -p "$directory"
 if [[ ! -f "$archive" ]]; then

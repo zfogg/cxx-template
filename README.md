@@ -44,7 +44,7 @@ The C build also builds [Recast](https://github.com/zfogg/recast) from the
 files version 19 or newer. On Windows, set `RECAST_LLVM_DEV_ROOT` to an existing
 LLVM development installation, or let Recast download its LLVM development
 archive into the project dependency cache. Recast itself is built from source.
-Downloaded LLVM files live under `.deps-cache/Release/<platform>/src/recast-llvm`;
+Downloaded LLVM files live under `.cmake-cache/Release/src/<platform>/recast-llvm`;
 its host build lives under the corresponding `build/recast-7a83dc9` directory.
 
 ### C cleanup and closures
@@ -141,8 +141,9 @@ pages go to `build/docs/site`; the intended hosted site is
 <https://zfogg.github.io/cxx-template/>.
 
 Downloaded dependencies and their build products live under
-`.deps-cache/<BuildType>/<platform>/{src,build}`; the platform distinguishes
-Windows, macOS, Linux, WSL distributions, and explicit Docker distributions.
+`.cmake-cache/<BuildType>/{src,build}/<platform>`; Docker and WSL insert their
+distribution before the build type. The platform includes the target OS,
+architecture and compiler, with separate sanitizer and musl variants.
 Catch2 is pinned and its source checkout is validated before reuse. Set
 `CXX_TEMPLATE_OFFLINE=ON` when the required source is already cached. `make
 clean` removes the selected build directory and keeps the cache; `make
@@ -162,9 +163,9 @@ The Dockerfiles in `docker/` provide Ubuntu and Fedora development images.
 For example, build with `docker build -f docker/Dockerfile.ubuntu -t
 cxx-template-dev .` and run with `docker run --rm --user "$(id -u):$(id -g)"
 -v "$PWD:/workspace" -w /workspace cxx-template-dev make test`. Using the
-host UID and a mounted workspace keeps its `.deps-cache` persistent and
-avoids root-owned project files. Set `CXX_TEMPLATE_DOCKER_DISTRO` if automatic
-container distribution detection needs an override.
+host UID and a mounted workspace keeps its `.cmake-cache` persistent and
+avoids root-owned project files. Set `DEPENDENCY_CACHE_HOST_DISTRO` when
+configuring CMake if automatic container distribution detection needs an override.
 
 ## License
 

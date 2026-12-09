@@ -9,5 +9,5 @@ coverage:
         target: 80%
 ignore:
   - "deps/**"
-  - ".deps-cache/**"
+  - ".cmake-cache/**"
   - "tests/**"

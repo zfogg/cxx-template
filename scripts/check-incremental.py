@@ -33,7 +33,7 @@ def main():
             raise RuntimeError(
                 "set RAPLACE_EXECUTABLE to a previously built host binary"
             )
-        cache = ROOT / ".deps-cache"
+        cache = ROOT / ".cmake-cache"
         run(
             "cmake",
             "-S",

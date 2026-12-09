@@ -13,8 +13,7 @@ set(DOCS_PUBLISH_REF main
 if(NOT CMAKE_BUILD_TYPE)
   set(CMAKE_BUILD_TYPE Debug)
 endif()
-set(DEPENDENCY_CACHE_ROOT "${_docs_root}/.deps-cache"
-    CACHE PATH "Persistent dependency cache")
+set(DEPENDENCY_CACHE_SOURCE_DIR "${_docs_root}")
 include("${_docs_root}/deps/cmake-utils/DependencyCache.cmake")
 find_program(DOCS_UV uv REQUIRED)
 find_package(Doxygen 1.9 REQUIRED)

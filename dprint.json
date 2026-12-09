@@ -21,7 +21,7 @@
   "excludes": [
     ".template-manifest.json",
     "**/.git/**",
-    "**/.deps-cache/**",
+    "**/.cmake-cache/**",
     "deps/**",
     "**/vendor/**",
     "**/third-party/**",
