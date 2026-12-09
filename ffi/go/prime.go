@@ -19,8 +19,9 @@ func status(s C.cxx_template_status) error {
 	return fmt.Errorf("native prime generator returned status %d", int(s))
 }
 
-// Iterator owns a native iterator and must be closed by its caller. Operations
-// on the same iterator must be synchronized externally.
+// Iterator owns a native iterator and must be closed by its caller. Call Next
+// in a loop to process a bounded stream without collecting it. Operations on
+// the same iterator must be synchronized externally.
 type Iterator struct{ handle *C.cxx_template_iterator }
 
 // NewIterator creates a new independent iterator.

@@ -34,6 +34,7 @@ set(CXX_TEMPLATE_LIBRARY_NAME "cxx-template"
     CACHE STRING "Native library artifact name")
 set(CXX_TEMPLATE_CLI_NAME "cxx-template" CACHE STRING "CLI executable name")
 include(cmake/CompilerOptions.cmake)
+include(cmake/RecastHost.cmake)
 if(NOT CXX_TEMPLATE_BUILD_SHARED AND NOT CXX_TEMPLATE_BUILD_STATIC)
   message(
     FATAL_ERROR
@@ -59,6 +60,9 @@ raplace_add_target(
 
 function(cxx_template_library target kind exported)
   add_library(${target} ${kind} src/lib.c src/version.c)
+  target_include_directories(
+    ${target}
+    PRIVATE "${PROJECT_SOURCE_DIR}/deps/recast/include")
   add_dependencies(${target} version_header)
   cmake_utils_set_explicit_api(${target})
   cxx_template_configure_target(${target})
@@ -107,6 +111,7 @@ if(CXX_TEMPLATE_BUILD_SHARED)
     cxx_template_iterator_destroy
     cxx_template_nth
     cxx_template_first
+    cxx_template_for_each_prime
     cxx_template_version
     FORBIDDEN
     integer_sqrt
@@ -130,6 +135,23 @@ if(CXX_TEMPLATE_BUILD_STATIC)
       EXPORT_FILE_NAME "${PROJECT_BINARY_DIR}/generated/cxx-template/export.h")
   endif()
 endif()
+
+# Recast lowers C closures to a statement expression. Limit the extension
+# warning exemption to the transformed source, retaining other strict warnings.
+set_source_files_properties(
+  src/lib.c
+  PROPERTIES
+    COMPILE_OPTIONS
+    "$<$<C_COMPILER_ID:Clang>:-Wno-gnu-statement-expression>;$<$<C_COMPILER_ID:GNU>:-Wno-pedantic>"
+)
+set(_cxx_template_recast_targets)
+if(CXX_TEMPLATE_BUILD_SHARED)
+  list(APPEND _cxx_template_recast_targets libcxx-template)
+endif()
+if(CXX_TEMPLATE_BUILD_STATIC)
+  list(APPEND _cxx_template_recast_targets libcxx-template-static)
+endif()
+recast_targets(${_cxx_template_recast_targets})
 if(CXX_TEMPLATE_BUILD_STATIC)
   set(default_library libcxx-template-static)
 else()

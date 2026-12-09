@@ -41,10 +41,5 @@ Reference work inspected so far:
 
 Pin and review upstream changes before updating shared infrastructure.
 
-GitHub's template documentation describes a new single-commit history, but does
-not promise that submodule gitlinks survive generation. A GitHub community
-report describes gitlinks being omitted even though `.gitmodules` was copied.
-`scripts/bootstrap-submodules.py` checks the index, restores only missing pinned
-gitlinks, and stages those restorations before initializing the submodules. This
-path has been tested by removing the gitlinks from a disposable local clone;
-an actual GitHub-generated repository still needs verification.
+Submodule revisions are recorded by Git as gitlinks. Initialize them with
+`git submodule update --init --recursive` after cloning.

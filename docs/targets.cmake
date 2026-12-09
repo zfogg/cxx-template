@@ -92,8 +92,12 @@ add_custom_target(
   WORKING_DIRECTORY "${_docs_root}"
   VERBATIM)
 set(_docs_languages docs-c docs-cxx)
-foreach(language IN ITEMS rust go)
-  string(JSON _docs_directory GET "${_docs_config}" ${language}_directory)
+foreach(language IN ITEMS rust go python)
+  if(language STREQUAL "python")
+    string(JSON _docs_directory GET "${_docs_config}" python_project)
+  else()
+    string(JSON _docs_directory GET "${_docs_config}" ${language}_directory)
+  endif()
   string(
     JSON _docs_label
     ERROR_VARIABLE _docs_absent

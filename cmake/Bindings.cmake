@@ -1,7 +1,9 @@
 option(CXX_TEMPLATE_BUILD_RUST "Enable Rust binding checks" OFF)
 option(CXX_TEMPLATE_BUILD_GO "Enable Go binding checks" OFF)
+option(CXX_TEMPLATE_BUILD_PYTHON "Enable Python binding checks" OFF)
 
-if(NOT CXX_TEMPLATE_BUILD_RUST AND NOT CXX_TEMPLATE_BUILD_GO)
+if(NOT CXX_TEMPLATE_BUILD_RUST
+   AND NOT CXX_TEMPLATE_BUILD_GO AND NOT CXX_TEMPLATE_BUILD_PYTHON)
   return()
 endif()
 find_package(Python3 3.11 REQUIRED COMPONENTS Interpreter)
@@ -43,7 +45,7 @@ Libs: -L\${libdir} -l${binding_pc_library}
 Cflags: -I\${includedir} -I\${generated} ${binding_pc_cflags}
 ")
 
-foreach(language IN ITEMS RUST GO)
+foreach(language IN ITEMS RUST GO PYTHON)
   if(CXX_TEMPLATE_BUILD_${language})
     string(TOLOWER "${language}" lower_language)
     set(language_library "${default_library}")
@@ -51,6 +53,13 @@ foreach(language IN ITEMS RUST GO)
     if(language STREQUAL "GO")
       set(language_library "${go_library}")
       set(language_linkage "${go_linkage}")
+    elseif(language STREQUAL "PYTHON")
+      if(NOT CXX_TEMPLATE_BUILD_SHARED)
+        message(
+          FATAL_ERROR "Python bindings require CXX_TEMPLATE_BUILD_SHARED=ON")
+      endif()
+      set(language_library libcxx-template)
+      set(language_linkage shared)
     endif()
     if(NOT IS_DIRECTORY "${PROJECT_SOURCE_DIR}/ffi/${lower_language}")
       message(
@@ -60,9 +69,11 @@ foreach(language IN ITEMS RUST GO)
     endif()
     if(language STREQUAL "RUST")
       find_program(CXX_TEMPLATE_CARGO cargo REQUIRED)
-    else()
+    elseif(language STREQUAL "GO")
       find_program(CXX_TEMPLATE_GO go REQUIRED)
       find_program(CXX_TEMPLATE_PKG_CONFIG pkg-config REQUIRED)
+    else()
+      find_program(CXX_TEMPLATE_UV uv REQUIRED)
     endif()
     set(binding_command
         "${Python3_EXECUTABLE}"
@@ -74,6 +85,8 @@ foreach(language IN ITEMS RUST GO)
         "${PROJECT_BINARY_DIR}/generated"
         --library-name
         "${CXX_TEMPLATE_LIBRARY_NAME}"
+        --native-library
+        "$<TARGET_FILE:${language_library}>"
         --pkg-config-dir
         "${PROJECT_BINARY_DIR}/binding-pkgconfig"
         --linkage

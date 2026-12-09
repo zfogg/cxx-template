@@ -11,6 +11,18 @@
 static volatile std::sig_atomic_t interrupted = 0;
 static void stop(int) { interrupted = 1; }
 
+static int print_prime(uint64_t prime, void *context) {
+  if (interrupted)
+    return 0;
+  auto *failed = static_cast<bool *>(context);
+  if (std::printf("%llu\n", static_cast<unsigned long long>(prime)) < 0 ||
+      std::ferror(stdout)) {
+    *failed = true;
+    return 0;
+  }
+  return !interrupted;
+}
+
 int main(int argc, char **argv) {
   bool nth = false;
   uint64_t count = 0;
@@ -43,6 +55,19 @@ int main(int argc, char **argv) {
 #ifdef SIGPIPE
   std::signal(SIGPIPE, SIG_DFL);
 #endif
+  if (count && !nth) {
+    bool failed = false;
+    const auto status =
+        cxx_template_for_each_prime(count, print_prime, &failed);
+    if (failed)
+      return 1;
+    if (status != CXX_TEMPLATE_OK &&
+        !(status == CXX_TEMPLATE_STOPPED && interrupted)) {
+      std::fputs("Prime generation failed.\n", stderr);
+      return 1;
+    }
+    return std::fflush(stdout) == 0 ? 0 : 1;
+  }
   cxx_template_iterator *raw = nullptr;
   if (cxx_template_iterator_create(&raw) != CXX_TEMPLATE_OK)
     return 1;

@@ -13,3 +13,4 @@ go_module = "github.com/zfogg/cxx-template/ffi/go"
 go_package = "prime"
 rust_enabled = true
 go_enabled = true
+python_enabled = true

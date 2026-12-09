@@ -1,4 +1,5 @@
 #include <cxx-template/lib.h>
+#include <recast/recast.h>
 
 #include <stdlib.h>
 #include <string.h>
@@ -43,6 +44,7 @@ static cxx_template_status fill_segment(cxx_template_iterator *it) {
   unsigned char *base = (unsigned char *)calloc((size_t)root + 1, 1);
   if (!base)
     return CXX_TEMPLATE_OUT_OF_MEMORY;
+  defer(free(base));
   memset(it->composite, 0, length);
   for (uint64_t p = 2; p <= root; ++p) {
     if (base[p])
@@ -64,7 +66,6 @@ static cxx_template_status fill_segment(cxx_template_iterator *it) {
       j += p;
     }
   }
-  free(base);
   it->low = low;
   it->length = length;
   it->position = 0;
@@ -110,12 +111,12 @@ cxx_template_status cxx_template_nth(uint64_t n, uint64_t *out) {
   cxx_template_status status = cxx_template_iterator_create(&it);
   if (status != CXX_TEMPLATE_OK)
     return status;
+  defer(cxx_template_iterator_destroy(it));
   for (uint64_t i = 0; i < n; ++i) {
     status = cxx_template_iterator_next(it, out);
     if (status != CXX_TEMPLATE_OK)
       break;
   }
-  cxx_template_iterator_destroy(it);
   return status;
 }
 
@@ -126,11 +127,37 @@ cxx_template_status cxx_template_first(size_t count, uint64_t *out) {
   cxx_template_status status = cxx_template_iterator_create(&it);
   if (status != CXX_TEMPLATE_OK)
     return status;
+  defer(cxx_template_iterator_destroy(it));
   for (size_t i = 0; i < count; ++i) {
     status = cxx_template_iterator_next(it, &out[i]);
     if (status != CXX_TEMPLATE_OK)
       break;
   }
-  cxx_template_iterator_destroy(it);
+  return status;
+}
+
+cxx_template_status cxx_template_for_each_prime(
+    uint64_t count, cxx_template_prime_callback callback, void *context) {
+  if (!callback)
+    return CXX_TEMPLATE_INVALID_ARGUMENT;
+  if (!count)
+    return CXX_TEMPLATE_OK;
+  cxx_template_iterator *it;
+  cxx_template_status status = cxx_template_iterator_create(&it);
+  if (status != CXX_TEMPLATE_OK)
+    return status;
+  defer(cxx_template_iterator_destroy(it));
+  closure(visit, int, (uint64_t value), (copy(callback), copy(context)),
+          { return callback(value, context); });
+  for (uint64_t i = 0; i < count; ++i) {
+    uint64_t prime;
+    status = cxx_template_iterator_next(it, &prime);
+    if (status != CXX_TEMPLATE_OK)
+      break;
+    if (!visit(prime)) {
+      status = CXX_TEMPLATE_STOPPED;
+      break;
+    }
+  }
   return status;
 }

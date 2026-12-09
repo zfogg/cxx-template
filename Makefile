@@ -11,11 +11,11 @@ RELEASE_OUTPUT ?= dist
 CXX_TEMPLATE_SETUP_BUILD_TYPE := $(BUILD_TYPE)
 CXX_TEMPLATE_JOBS := $(JOBS)
 export CXX_TEMPLATE_SETUP_BUILD_TYPE CXX_TEMPLATE_JOBS
-export PROJECT_NAME PROJECT_OWNER REPOSITORY_NAME PROJECT_DESCRIPTION PROJECT_VERSION SYMBOL_PREFIX LIBRARY_NAME CLI_NAME RUST_PACKAGE RUST_SYS_PACKAGE GO_MODULE GO_PACKAGE WITHOUT_RUST WITHOUT_GO DRY_RUN
+export PROJECT_NAME PROJECT_OWNER REPOSITORY_NAME PROJECT_DESCRIPTION PROJECT_VERSION SYMBOL_PREFIX LIBRARY_NAME CLI_NAME RUST_PACKAGE RUST_SYS_PACKAGE GO_MODULE GO_PACKAGE WITHOUT_RUST WITHOUT_GO WITHOUT_PYTHON DRY_RUN
 
-.PHONY: help setup init configure build test install uninstall clean rebuild clean-deps cache-stats cache-check format format-check check lint benchmark coverage sanitize release version template docs-configure docs docs-check docs-publish docs-c docs-cxx docs-rust docs-go
+.PHONY: help setup init configure build test install uninstall clean rebuild clean-deps cache-stats cache-check format format-check check lint benchmark coverage sanitize release version template docs-configure docs docs-check docs-publish docs-c docs-cxx docs-rust docs-go docs-python
 help:
-	@echo 'Targets: setup init configure build test install uninstall clean rebuild clean-deps cache-stats cache-check format format-check check lint benchmark sanitize coverage release version template docs docs-check docs-publish docs-c docs-cxx docs-rust docs-go'
+	@echo 'Targets: setup init configure build test install uninstall clean rebuild clean-deps cache-stats cache-check format format-check check lint benchmark sanitize coverage release version template docs docs-check docs-publish docs-c docs-cxx docs-rust docs-go docs-python'
 	@echo 'Options: BUILD_TYPE=Debug BUILD_DIR=build/Debug PREFIX=/usr/local JOBS=2 CMAKE_ARGS=...'
 
 configure:
@@ -68,7 +68,7 @@ init:
 docs-configure:
 	cmake -S docs -B "$(DOCS_BUILD_DIR)" -G Ninja
 
-docs docs-check docs-publish docs-c docs-cxx docs-rust docs-go: docs-configure
+docs docs-check docs-publish docs-c docs-cxx docs-rust docs-go docs-python: docs-configure
 	cmake --build "$(DOCS_BUILD_DIR)" --target $@ --parallel "$(JOBS)"
 
 check: format-check test

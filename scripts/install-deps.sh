@@ -50,7 +50,8 @@ if ! $ci && ! command -v dprint >/dev/null 2>&1; then
 	printf '%s\n' 'Required tool not found: dprint. Install it with your platform package manager.' >&2
 	exit 1
 fi
-python3 scripts/bootstrap-submodules.py
+git submodule init
+git submodule update --recursive
 cmake -P scripts/bootstrap-raplace.cmake
 if [ "$hooks" = 1 ]; then sh scripts/install-git-hooks.sh; fi
 cmake --version

@@ -3,6 +3,8 @@
 
 import subprocess
 import sys
+import threading
+import queue
 
 cli = sys.argv[1]
 
@@ -13,6 +15,22 @@ def run(*args: str) -> subprocess.CompletedProcess:
 
 assert run("--nth", "10").stdout == "29\n"
 assert run("--to-nth", "5").stdout == "2\n3\n5\n7\n11\n"
+
+# The first output must arrive while a much larger bounded traversal is still
+# running, including when stdout is a pipe rather than a terminal.
+stream = subprocess.Popen([cli, "--to-nth", "1000000000"], stdout=subprocess.PIPE)
+lines = queue.Queue()
+assert stream.stdout is not None
+threading.Thread(
+    target=lambda: lines.put(stream.stdout.readline()), daemon=True
+).start()
+try:
+    assert lines.get(timeout=15).rstrip(b"\r\n") == b"2"
+    assert stream.poll() is None
+finally:
+    stream.terminate()
+    stream.wait(timeout=15)
+    stream.stdout.close()
 assert "Usage:" in run("--help").stdout
 version = run("--version")
 assert (

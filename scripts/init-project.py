@@ -68,6 +68,11 @@ def arguments() -> argparse.Namespace:
         "--without-go", action="store_true", default=env.get("WITHOUT_GO") == "1"
     )
     parser.add_argument(
+        "--without-python",
+        action="store_true",
+        default=env.get("WITHOUT_PYTHON") == "1",
+    )
+    parser.add_argument(
         "--dry-run", action="store_true", default=env.get("DRY_RUN") == "1"
     )
     a = parser.parse_args()
@@ -180,6 +185,7 @@ def rewrite(path: str, text: str, a: argparse.Namespace) -> str:
             "go_package": a.go_package,
             "rust_enabled": not a.without_rust,
             "go_enabled": not a.without_go,
+            "python_enabled": not a.without_python,
         }
         return "[value]\n" + "".join(
             f"{key} = {json.dumps(value, ensure_ascii=False)}\n"
@@ -211,7 +217,7 @@ def rewrite(path: str, text: str, a: argparse.Namespace) -> str:
             raise ValueError("template README setup section is missing")
         protect(
             section.group(),
-            f"## Setup\n\nClone [the repository](https://github.com/{a.owner}/{a.repository}) with submodules, then run `make setup`. If GitHub omitted submodule gitlinks, review and commit the restored pins.\n",
+            f"## Setup\n\nClone [the repository](https://github.com/{a.owner}/{a.repository}) with submodules, then run `make setup`.\n",
         )
         protect("# cxx-template", f"# {a.project_name}")
         protect("`cxx-template` executable", f"`{a.cli_name}` executable")
@@ -272,6 +278,12 @@ def rewrite(path: str, text: str, a: argparse.Namespace) -> str:
     if path.startswith("ffi/go/") and path.endswith(".go"):
         text = re.sub(r"(?m)^package prime$", f"package {a.go_package}", text)
         text = text.replace("Package prime ", f"Package {a.go_package} ")
+    if path.startswith("ffi/python/"):
+        protect('"cxx-template.dll"', f'"{a.library_name}.dll"')
+        protect('"libcxx-template.dll"', f'"lib{a.library_name}.dll"')
+        protect('"libcxx-template.dylib"', f'"lib{a.library_name}.dylib"')
+        protect('"libcxx-template.so"', f'"lib{a.library_name}.so"')
+        protect('find_library("cxx-template")', f'find_library("{a.library_name}")')
     text = text.replace("CXX_TEMPLATE", a.symbol_prefix.upper())
     text = text.replace("cxx_template", a.symbol_prefix)
     text = text.replace("cxx-template", a.repository)
@@ -286,6 +298,13 @@ def rewrite(path: str, text: str, a: argparse.Namespace) -> str:
 
 def destination(path: str, a: argparse.Namespace) -> str:
     parts = list(PurePosixPath(path).parts)
+    if (
+        len(parts) >= 4
+        and parts[:3] == ["ffi", "python", "src"]
+        and parts[3] == "cxx_template"
+    ):
+        parts[3] = a.symbol_prefix
+        return "/".join(parts)
     if len(parts) >= 3 and parts[:2] == ["ffi", "rust"]:
         if parts[2] == "cxx-template-sys":
             parts[2] = a.rust_sys_package
@@ -329,13 +348,17 @@ def main() -> int:
         assert_removable("ffi/rust", tracked)
     if a.without_go:
         assert_removable("ffi/go", tracked)
+    if a.without_python:
+        assert_removable("ffi/python", tracked)
     changes: dict[str, tuple[str, bytes, int] | None] = {MANIFEST: None}
     destinations = set()
     for path in files:
         if path == SCRIPT:
             continue
-        if (a.without_rust and path.startswith("ffi/rust/")) or (
-            a.without_go and path.startswith("ffi/go/")
+        if (
+            (a.without_rust and path.startswith("ffi/rust/"))
+            or (a.without_go and path.startswith("ffi/go/"))
+            or (a.without_python and path.startswith("ffi/python/"))
         ):
             changes[path] = None
             continue

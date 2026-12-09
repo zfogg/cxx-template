@@ -10,10 +10,8 @@ small C ABI with explicit ownership and shared and static builds.
 
 1. Choose **Use this template** on [GitHub](https://github.com/zfogg/cxx-template),
    create your repository, and clone it with `git clone --recurse-submodules`.
-2. Run `make setup`. It checks the toolchain, restores pinned submodules if
-   template generation omitted their gitlinks, bootstraps Raplace, and installs
-   the local formatting hook. If it restored gitlinks, review and commit those
-   staged additions before initialization.
+2. Run `make setup`. It checks the toolchain, initializes submodules,
+   bootstraps Raplace, and installs the local formatting hook.
 3. Preview and initialize a clean checkout:
 
    ```sh
@@ -25,14 +23,10 @@ small C ABI with explicit ownership and shared and static builds.
    checkout and a second initialization. `python3 scripts/init-project.py
    --help` lists options for a different repository name, description, version,
    C symbol prefix, library and CLI names, Rust package names, Go module and
-   package, and omission of Rust or Go bindings. Pass `PYTHON=python` to make
+   package, and omission of Rust, Go or Python bindings. Pass `PYTHON=python` to make
    on Windows if `python3` is unavailable. Existing user files are not replaced.
 4. Build and test as described below. Configure GitHub Pages to use GitHub
    Actions in the new repository's settings when publishing documentation.
-
-`scripts/bootstrap-submodules.py` can also be run independently. It stages
-only missing gitlinks at the pinned revisions and refuses conflicting paths or
-pins. Ordinary clones retain the gitlinks and do not need a restoration commit.
 
 <!-- TEMPLATE_SETUP_END -->
 
@@ -44,6 +38,26 @@ Windows SDK and MSVC-compatible runtime; run from an environment where those
 tools are available. `make setup` validates required tools and uses repository-
 local hooks. Its PowerShell equivalent is `scripts/install-deps.ps1`; use
 `-NoHooks` when hooks must not be installed.
+
+The C build also builds [Recast](https://github.com/zfogg/recast) from the
+`deps/recast` submodule as a host tool. It needs LLVM and libclang development
+files version 19 or newer. On Windows, set `RECAST_LLVM_DEV_ROOT` to an existing
+LLVM development installation, or let Recast download its LLVM development
+archive into the project dependency cache. Recast itself is built from source.
+Downloaded LLVM files live under `.deps-cache/Release/<platform>/src/recast-llvm`;
+its host build lives under the corresponding `build/recast-7a83dc9` directory.
+
+### C cleanup and closures
+
+Some C sources use [Recast syntax](https://zfogg.github.io/recast/), which CMake
+transforms into C before the compiler sees it. Include `<recast/recast.h>` and
+write `defer(free(ptr));` to run cleanup when the enclosing block exits; multiple
+defers run in reverse order. A local closure has the form
+`closure(name, result_type, (parameters), (copy(value), ref(variable)), { ... });`.
+It can be called by name inside its scope: `copy` captures the current value,
+while `ref` refers to the original variable. These closures borrow their scope;
+do not return them or retain them after that scope ends. The markers are not
+standalone C semantics: always compile these files through the CMake build.
 
 ```sh
 make build
@@ -78,6 +92,19 @@ same context. `cxx_template_iterator_destroy` releases a context; output
 buffers remain caller-owned. See [the C guide](docs/c.md) for the algorithm and
 memory limits.
 
+For a bounded stream, C callers can use `cxx_template_for_each_prime` with a
+callback and context; returning zero stops traversal. Rust callers can use
+`Primes::new()?.take(n).try_for_each(...)`, and Go callers can loop over
+`Iterator.Next()` and close the iterator when finished. These approaches do not
+collect the prime list. The CLI's `--to-nth` uses the C callback API.
+
+The Python bindings in `ffi/python` are a separate uv project. Build the shared
+library and set `CXX_TEMPLATE_LIBRARY` to its full path, then run `uv sync
+--locked` and `uv run pytest` in that directory. `Primes` is a lazy iterator
+and context manager; `nth(1001)` returns `7927`. The tests use pytest-xdist.
+Enable `CXX_TEMPLATE_BUILD_PYTHON=ON` to add the `python-test` target and CTest
+integration; it requires the shared library and uv.
+
 ## Install and consume
 
 `make install PREFIX=/path/to/prefix` installs the selected libraries, public
@@ -105,9 +132,9 @@ removed, leave its CMake option disabled.
 
 ## Documentation and caches
 
-`make docs` builds and checks the C, C++, Rust and Go site using Doxygen,
-rustdoc and Golds; `make docs-check`, `make docs-c`, `make docs-cxx`,
-`make docs-rust`, and `make docs-go` expose individual targets. Documentation
+`make docs` builds and checks the C, C++, Rust, Go and Python site using Doxygen,
+rustdoc, Golds and pdoc; `make docs-check`, `make docs-c`, `make docs-cxx`,
+`make docs-rust`, `make docs-go`, and `make docs-python` expose individual targets. Documentation
 tooling is locked with uv. The standalone equivalent is `cmake -S docs -B
 build/docs` followed by `cmake --build build/docs --target docs`. Generated
 pages go to `build/docs/site`; the intended hosted site is

@@ -127,14 +127,15 @@ def check_linkage(
 
 
 def add_binding_sources(stage: Path) -> None:
-    for language in ("rust", "go"):
+    for language in ("rust", "go", "python"):
         source = ROOT / "ffi" / language
         if not source.is_dir():
             continue
         for path in source.rglob("*"):
             relative = path.relative_to(source)
             if any(
-                part in {"target", "build", ".git", "__pycache__"}
+                part
+                in {"target", "build", ".git", "__pycache__", ".venv", ".pytest_cache"}
                 for part in relative.parts
             ):
                 continue
@@ -292,6 +293,15 @@ def main() -> int:
     )["value"]
     if identity["project_version"] != version:
         raise ValueError("Raplace project version and VERSION disagree")
+    python_manifest = ROOT / "ffi/python/pyproject.toml"
+    if (
+        python_manifest.is_file()
+        and tomllib.loads(python_manifest.read_text(encoding="utf-8"))["project"][
+            "version"
+        ]
+        != version
+    ):
+        raise ValueError("Python package version and VERSION disagree")
     library_name = identity["library_name"]
     build = ROOT / "build" / f"release-{args.os}-{args.arch}"
     build.mkdir(parents=True, exist_ok=True)
@@ -315,6 +325,8 @@ def main() -> int:
         + ("ON" if (ROOT / "ffi/rust/Cargo.toml").is_file() else "OFF"),
         "-DCXX_TEMPLATE_BUILD_GO="
         + ("ON" if (ROOT / "ffi/go/go.mod").is_file() else "OFF"),
+        "-DCXX_TEMPLATE_BUILD_PYTHON="
+        + ("ON" if (ROOT / "ffi/python/pyproject.toml").is_file() else "OFF"),
     ]
     if os.environ.get("RAPLACE_EXECUTABLE"):
         configure.append("-DRAPLACE_EXECUTABLE=" + os.environ["RAPLACE_EXECUTABLE"])

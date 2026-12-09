@@ -5,6 +5,45 @@
 #include <cstdint>
 #include <memory>
 
+namespace {
+struct VisitState {
+  std::array<uint64_t, 5> values{};
+  size_t visited = 0;
+  size_t stop_after = 0;
+};
+
+int record_prime(uint64_t prime, void *context) {
+  auto &state = *static_cast<VisitState *>(context);
+  state.values[state.visited++] = prime;
+  return state.visited < state.stop_after;
+}
+
+int count_prime(uint64_t, void *context) {
+  ++*static_cast<unsigned *>(context);
+  return 1;
+}
+} // namespace
+
+TEST_CASE("callback visits primes incrementally and can stop early", "[unit]") {
+  VisitState state{{}, 0, 5};
+  CHECK(cxx_template_for_each_prime(4, record_prime, &state) ==
+        CXX_TEMPLATE_OK);
+  CHECK(state.visited == 4);
+  CHECK(state.values == std::array<uint64_t, 5>{2, 3, 5, 7, 0});
+  state = {{}, 0, 3};
+  CHECK(cxx_template_for_each_prime(UINT64_MAX, record_prime, &state) ==
+        CXX_TEMPLATE_STOPPED);
+  CHECK(state.visited == 3);
+  CHECK(state.values == std::array<uint64_t, 5>{2, 3, 5, 0, 0});
+  unsigned calls = 0;
+  CHECK(cxx_template_for_each_prime(0, count_prime, &calls) == CXX_TEMPLATE_OK);
+  CHECK(calls == 0);
+  CHECK(cxx_template_for_each_prime(1, nullptr, nullptr) ==
+        CXX_TEMPLATE_INVALID_ARGUMENT);
+  CHECK(cxx_template_for_each_prime(0, nullptr, nullptr) ==
+        CXX_TEMPLATE_INVALID_ARGUMENT);
+}
+
 TEST_CASE("known one-based prime values", "[unit]") {
   for (const auto [index, expected] :
        std::array<std::array<uint64_t, 2>, 7>{{{1, 2},

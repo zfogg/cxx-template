@@ -24,7 +24,9 @@ foreach ($tool in $required) {
         throw "Required tool not found: $tool. Install it using your platform package manager."
     }
 }
-python (Join-Path $PSScriptRoot 'bootstrap-submodules.py')
+git submodule init
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+git submodule update --recursive
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 cmake -P (Join-Path $PSScriptRoot 'bootstrap-raplace.cmake')
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

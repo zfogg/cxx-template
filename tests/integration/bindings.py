@@ -9,10 +9,11 @@ import subprocess
 
 root = Path(__file__).resolve().parents[2]
 parser = argparse.ArgumentParser(description=__doc__)
-parser.add_argument("language", choices=("rust", "go"))
+parser.add_argument("language", choices=("rust", "go", "python"))
 parser.add_argument("--library-dir", required=True)
 parser.add_argument("--generated-dir", required=True)
 parser.add_argument("--library-name", required=True)
+parser.add_argument("--native-library", required=True)
 parser.add_argument("--pkg-config-dir", required=True)
 parser.add_argument("--source-cache", required=True)
 parser.add_argument("--build-cache", required=True)
@@ -30,7 +31,12 @@ for name in ("PATH", "LD_LIBRARY_PATH", "DYLD_LIBRARY_PATH"):
 env["CARGO_TARGET_DIR"] = str(Path(args.build_cache) / "rust-bindings")
 env["GOCACHE"] = str(Path(args.build_cache) / "go")
 env["GOMODCACHE"] = str(Path(args.source_cache) / "go-modules")
-if args.language == "rust":
+if args.language == "python":
+    env["CXX_TEMPLATE_LIBRARY"] = args.native_library
+    env["UV_CACHE_DIR"] = str(Path(args.source_cache) / "uv")
+    env["UV_PROJECT_ENVIRONMENT"] = str(Path(args.build_cache) / "python-bindings")
+    command = ["uv", "run", "--locked", "pytest"]
+elif args.language == "rust":
     command = ["cargo", "test", "--locked", "--workspace"]
 else:
     # Go does not track external headers and libraries in its build cache.

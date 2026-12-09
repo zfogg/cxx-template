@@ -13,7 +13,19 @@ impl fmt::Display for NativeError {
 }
 impl Error for NativeError {}
 
-/// An independently owned native iterator.
+/// An independently owned native iterator. Use standard iterator adapters to
+/// process a bounded stream without collecting it:
+///
+/// ```no_run
+/// # use cxx_template::{NativeError, Primes};
+/// # fn main() -> Result<(), NativeError> {
+/// Primes::new()?.take(10).try_for_each(|prime| {
+///     println!("{}", prime?);
+///     Ok(())
+/// })?;
+/// # Ok(())
+/// # }
+/// ```
 pub struct Primes(NonNull<sys::IteratorHandle>);
 
 impl Primes {
@@ -33,7 +45,7 @@ impl Iterator for Primes {
     fn next(&mut self) -> Option<Self::Item> {
         let mut value = 0;
         let status = unsafe { sys::cxx_template_iterator_next(self.0.as_ptr(), &mut value) };
-        if status == 3 {
+        if status == sys::EXHAUSTED {
             None
         } else if status == sys::OK {
             Some(Ok(value))
@@ -81,5 +93,38 @@ mod tests {
             [2, 3, 5, 7, 11]
         );
         assert!(!version().to_bytes().is_empty());
+    }
+
+    #[test]
+    fn bounded_iteration_is_lazy_and_can_stop_on_error() {
+        let mut primes = Primes::new().unwrap();
+        let mut sum = 0;
+        primes
+            .by_ref()
+            .take(3)
+            .try_for_each(|prime| {
+                sum += prime?;
+                Ok::<_, NativeError>(())
+            })
+            .unwrap();
+        assert_eq!(sum, 10);
+        assert_eq!(primes.next().unwrap().unwrap(), 7);
+
+        let mut visits = 0;
+        let result: Result<(), &str> =
+            Primes::new()
+                .unwrap()
+                .take(1_000_000)
+                .try_for_each(|prime| {
+                    prime.unwrap();
+                    visits += 1;
+                    if visits == 3 {
+                        Err("stop")
+                    } else {
+                        Ok(())
+                    }
+                });
+        assert_eq!(result, Err("stop"));
+        assert_eq!(visits, 3);
     }
 }

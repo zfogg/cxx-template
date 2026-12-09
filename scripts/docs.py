@@ -22,6 +22,7 @@ CONFIG = json.loads((ROOT / "docs/site.json").read_text(encoding="utf-8"))
 for language, directory in (
     ("go", CONFIG.get("go_directory", "ffi/go")),
     ("rust", CONFIG.get("rust_directory", "ffi/rust")),
+    ("python", CONFIG.get("python_project", "ffi/python")),
 ):
     if not (ROOT / directory).is_dir():
         CONFIG["languages"].pop(language, None)
@@ -58,8 +59,9 @@ def build_python(output):
     import pdoc.render
     from pdoc.render_helpers import to_html
 
-    package = importlib.import_module(CONFIG["package"])
-    modules = [CONFIG["package"]] + sorted(
+    sys.path.insert(0, str(ROOT / CONFIG["python_project"] / "src"))
+    package = importlib.import_module(CONFIG["python_package"])
+    modules = [CONFIG["python_package"]] + sorted(
         info.name
         for info in pkgutil.walk_packages(package.__path__, package.__name__ + ".")
         if all(not part.startswith("_") for part in info.name.split("."))
