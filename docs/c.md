@@ -1,7 +1,7 @@
 # C API
 
-Include `<cxx-template/lib.h>` and link to `cxx-template::static` or
-`cxx-template::shared`. Create an iterator with `cxx_template_iterator_create`,
+Include `<cxx-template/lib.h>` and link to the installed static or shared
+CMake target. Create an iterator with `cxx_template_iterator_create`,
 read values with `cxx_template_iterator_next`, and release it with
 `cxx_template_iterator_destroy`. Outputs are owned by the caller. Independent
 iterators can be used from different threads; callers must synchronize access
