@@ -22,10 +22,29 @@ done
 if $ci; then
 	: "${CXX_TEMPLATE_SETUP_BUILD_TYPE:=Release}"
 	export CXX_TEMPLATE_SETUP_BUILD_TYPE
-	if ! command -v cmake >/dev/null 2>&1 || ! command -v ninja >/dev/null 2>&1 ||
+	if ! command -v cmake >/dev/null 2>&1 || ! command -v ninja >/dev/null 2>&1 || ! command -v uv >/dev/null 2>&1 ||
 		! python3 -c 'import re,subprocess; s=subprocess.check_output(["cmake","--version"],text=True); m=re.search(r"cmake version (\d+)\.(\d+)",s); raise SystemExit(0 if m and tuple(map(int,m.groups())) >= (4,5) else 1)'; then
 		ci_bin=$(python3 scripts/install-ci-tools.py)
 		export PATH="$ci_bin:$PATH"
+	fi
+	if [ -z "${RECAST_LLVM_DEV_ROOT:-}" ]; then
+		case "$(uname -s)" in
+		Linux)
+			if ! command -v llvm-config-20 >/dev/null 2>&1 || [ ! -f /usr/lib/llvm-20/include/clang-c/Index.h ]; then
+				sudo apt-get update
+				sudo apt-get install -y llvm-20-dev libclang-20-dev
+			fi
+			RECAST_LLVM_DEV_ROOT=/usr/lib/llvm-20
+			;;
+		Darwin)
+			brew list llvm >/dev/null 2>&1 || brew install llvm
+			RECAST_LLVM_DEV_ROOT=$(brew --prefix llvm)
+			;;
+		esac
+		if [ -n "${RECAST_LLVM_DEV_ROOT:-}" ]; then
+			export RECAST_LLVM_DEV_ROOT
+			if [ -n "${GITHUB_ENV:-}" ]; then printf 'RECAST_LLVM_DEV_ROOT=%s\n' "$RECAST_LLVM_DEV_ROOT" >>"$GITHUB_ENV"; fi
+		fi
 	fi
 fi
 for tool in git cmake ninja clang clang++ python3; do

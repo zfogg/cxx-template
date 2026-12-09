@@ -4,7 +4,7 @@ $isCi = $env:CI -eq 'true'
 if ($isCi) {
     $NoHooks = $true
     if (-not $env:CXX_TEMPLATE_SETUP_BUILD_TYPE) { $env:CXX_TEMPLATE_SETUP_BUILD_TYPE = 'Release' }
-    $needsTools = -not (Get-Command cmake -ErrorAction SilentlyContinue) -or -not (Get-Command ninja -ErrorAction SilentlyContinue)
+    $needsTools = -not (Get-Command cmake -ErrorAction SilentlyContinue) -or -not (Get-Command ninja -ErrorAction SilentlyContinue) -or -not (Get-Command uv -ErrorAction SilentlyContinue)
     if (-not $needsTools) {
         $version = (cmake --version | Select-Object -First 1) -replace '^cmake version ', ''
         $needsTools = [version]$version -lt [version]'4.5'

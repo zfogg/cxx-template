@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Install hash-pinned CMake and Ninja into the project cache for CI."""
+"""Install hash-pinned CMake, Ninja and uv into the project cache for CI."""
 
 import os
 from pathlib import Path
