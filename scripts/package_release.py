@@ -262,13 +262,6 @@ def write_archive(stage: Path, output: Path, name: str) -> None:
 
 
 def main() -> int:
-    if os.name == "nt" and os.environ.get("VCToolsInstallDir"):
-        host = os.environ.get("VSCMD_ARG_HOST_ARCH", "x64").lower()
-        target = os.environ.get("VSCMD_ARG_TGT_ARCH", host).lower()
-        linker_dir = Path(os.environ["VCToolsInstallDir"]) / "bin" / f"Host{host}" / target
-        if not (linker_dir / "link.exe").is_file():
-            raise ValueError(f"Microsoft linker not found in {linker_dir}")
-        os.environ["PATH"] = str(linker_dir) + os.pathsep + os.environ.get("PATH", "")
     parser = argparse.ArgumentParser(description=__doc__)
     host_os, host_arch = native_platform()
     parser.add_argument("--os", choices=("linux", "macos", "windows"), default=host_os)
