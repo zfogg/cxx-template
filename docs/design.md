@@ -32,7 +32,7 @@ Reference work inspected so far:
 - `pre-commit/README.md`: staged-file formatting without losing unstaged edits.
 - `gotel/.github/workflows/docs.yml`, `sequel/docs/CMakeLists.txt`: Pages and
   standalone documentation orchestration.
-- `c-cpp-github-release/.github/workflows/release.yml` at
+- `cxx-github-release-action/.github/workflows/release.yml` at
   `dd9451c52e29c61af33f0146d2743958e93ab1cb`: six native build jobs and one ZIP
   per job. Its publisher can overwrite an existing asset, so this template
   disables that publisher and validates existing checksums before uploading.
