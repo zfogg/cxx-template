@@ -1,0 +1,2 @@
+#pragma once
+#define CXX_TEMPLATE_VERSION @VERSION@

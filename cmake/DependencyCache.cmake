@@ -1,0 +1,34 @@
+include_guard(GLOBAL)
+set(DEPENDENCY_CACHE_ROOT "${PROJECT_SOURCE_DIR}/.deps-cache"
+    CACHE PATH "Persistent dependency cache")
+set(DEPENDENCY_CACHE_PLATFORM "" CACHE STRING "Override host cache platform")
+if(NOT DEPENDENCY_CACHE_PLATFORM)
+  if(DEFINED ENV{CXX_TEMPLATE_DOCKER_DISTRO})
+    set(DEPENDENCY_CACHE_PLATFORM "Docker/$ENV{CXX_TEMPLATE_DOCKER_DISTRO}")
+  elseif(CMAKE_HOST_WIN32)
+    set(DEPENDENCY_CACHE_PLATFORM Windows)
+  elseif(CMAKE_HOST_APPLE)
+    set(DEPENDENCY_CACHE_PLATFORM macOS)
+  elseif(DEFINED ENV{WSL_DISTRO_NAME})
+    string(TOLOWER "$ENV{WSL_DISTRO_NAME}" distro)
+    string(REGEX REPLACE "[^a-z0-9_-]" "-" distro "${distro}")
+    set(DEPENDENCY_CACHE_PLATFORM "WSL/${distro}")
+  else()
+    set(DEPENDENCY_CACHE_PLATFORM Linux)
+  endif()
+endif()
+if(NOT CMAKE_BUILD_TYPE)
+  message(FATAL_ERROR "Set CMAKE_BUILD_TYPE for the dependency cache")
+endif()
+set(DEPENDENCY_CACHE_SRC_DIR
+    "${DEPENDENCY_CACHE_ROOT}/${CMAKE_BUILD_TYPE}/${DEPENDENCY_CACHE_PLATFORM}/src"
+    CACHE PATH "Dependency sources")
+set(DEPENDENCY_CACHE_BUILD_DIR
+    "${DEPENDENCY_CACHE_ROOT}/${CMAKE_BUILD_TYPE}/${DEPENDENCY_CACHE_PLATFORM}/build"
+    CACHE PATH "Dependency build artifacts")
+file(MAKE_DIRECTORY "${DEPENDENCY_CACHE_SRC_DIR}"
+     "${DEPENDENCY_CACHE_BUILD_DIR}")
+message(
+  STATUS
+    "Dependency cache: ${DEPENDENCY_CACHE_PLATFORM} (${CMAKE_HOST_SYSTEM_PROCESSOR} host, ${CMAKE_SYSTEM_PROCESSOR} target)"
+)

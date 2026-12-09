@@ -1,0 +1,11 @@
+env = []
+
+[[template]]
+root = "templates/version"
+output = "."
+
+[import]
+version_template = "src/version.h.in"
+
+[command]
+version = { run = ["cmake", "-P", "scripts/version.cmake"], trim = true, cache = false }
