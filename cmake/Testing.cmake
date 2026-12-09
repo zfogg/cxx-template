@@ -98,8 +98,8 @@ function(cxx_template_configure_catch target)
     ${target}
     PRIVATE ${default_library} Catch2::Catch2WithMain)
   if(CMAKE_CXX_COMPILER_ID MATCHES "Clang"
-     AND CMAKE_CXX_COMPILER_VERSION VERSION_GREATER_EQUAL 23)
-    # Catch2 uses __COUNTER__ in its registration macros; Clang 23 diagnoses
+     AND CMAKE_CXX_COMPILER_VERSION VERSION_GREATER_EQUAL 22)
+    # Catch2 uses __COUNTER__ in its registration macros; Clang 22 and newer diagnose
     # that macro as a future-C extension at each invocation under -Wpedantic.
     target_compile_options(${target} PRIVATE -Wno-c2y-extensions)
   endif()
