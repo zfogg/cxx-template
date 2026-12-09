@@ -5,6 +5,6 @@ generated=@_docs_native@/generated
 
 Name: cxx-template
 Description: cxx-template headers for documentation
-Version: 0.2.0
+Version: 0.3.0
 Libs: -L${libdir} -lcxx-template
 Cflags: -I${includedir} -I${generated} -DCXX_TEMPLATE_STATIC_DEFINE

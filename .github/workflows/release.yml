@@ -24,7 +24,7 @@ jobs:
       id-token: write
       attestations: write
       artifact-metadata: write
-    uses: zfogg/cxx-github-release-action/.github/workflows/release.yml@91d779e26e95cda0cd2f10de9507656e2f742d54
+    uses: zfogg/cxx-github-release-action/.github/workflows/release.yml@f1c6dcac80e2aaf98a465e39c1c7c85c21becfac
     with:
       build_script: scripts/release-ci.sh
       release_tag: ${{ github.ref_name }}

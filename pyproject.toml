@@ -1,6 +1,6 @@
 [project]
 name = "cxx-template-docs"
-version = "0.2.0"
+version = "0.3.0"
 description = "Documentation tooling for cxx-template"
 requires-python = ">=3.11"
 dependencies = []
