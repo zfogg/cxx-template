@@ -3,10 +3,12 @@ BUILD_DIR ?= build/$(BUILD_TYPE)
 PREFIX ?= /usr/local
 JOBS ?= 2
 CMAKE_ARGS ?=
+PYTHON ?= python3
+export PROJECT_NAME PROJECT_OWNER REPOSITORY_NAME PROJECT_DESCRIPTION PROJECT_VERSION SYMBOL_PREFIX LIBRARY_NAME CLI_NAME RUST_PACKAGE RUST_SYS_PACKAGE GO_MODULE GO_PACKAGE WITHOUT_RUST WITHOUT_GO DRY_RUN
 
-.PHONY: help setup configure build test install clean clean-deps cache-stats format format-check
+.PHONY: help setup init configure build test install clean clean-deps cache-stats format format-check
 help:
-	@echo 'Targets: setup configure build test install clean clean-deps cache-stats format format-check'
+	@echo 'Targets: setup init configure build test install clean clean-deps cache-stats format format-check'
 	@echo 'Options: BUILD_TYPE=Debug BUILD_DIR=build/Debug PREFIX=/usr/local JOBS=2 CMAKE_ARGS=...'
 
 configure:
@@ -37,3 +39,6 @@ cache-stats:
 	sccache --show-stats
 setup:
 	sh scripts/install-deps.sh
+
+init:
+	$(PYTHON) scripts/init-project.py

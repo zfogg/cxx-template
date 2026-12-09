@@ -11,13 +11,13 @@ for arg in "$@"; do
 		;;
 	esac
 done
-for tool in git cmake ninja clang clang++ cargo dprint; do
+for tool in git cmake ninja clang clang++ cargo dprint python3; do
 	if ! command -v "$tool" >/dev/null 2>&1; then
 		printf 'Required tool not found: %s. Install it with your platform package manager.\n' "$tool" >&2
 		exit 1
 	fi
 done
-git submodule update --init --recursive
+python3 scripts/bootstrap-submodules.py
 if [ "$hooks" = 1 ]; then sh scripts/install-git-hooks.sh; fi
 cmake --version
 clang --version

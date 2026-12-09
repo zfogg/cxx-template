@@ -19,6 +19,9 @@ option(CXX_TEMPLATE_BUILD_CLI "Build CLI" ON)
 option(CXX_TEMPLATE_BUILD_TESTS "Build tests" ON)
 option(CXX_TEMPLATE_WARNINGS_AS_ERRORS "Treat first-party warnings as errors"
        OFF)
+set(CXX_TEMPLATE_LIBRARY_NAME "cxx-template"
+    CACHE STRING "Native library artifact name")
+set(CXX_TEMPLATE_CLI_NAME "cxx-template" CACHE STRING "CLI executable name")
 if(NOT CXX_TEMPLATE_BUILD_SHARED AND NOT CXX_TEMPLATE_BUILD_STATIC)
   message(
     FATAL_ERROR
@@ -63,7 +66,7 @@ function(cxx_template_library target kind exported)
       EXPORT_NAME
       ${exported}
       OUTPUT_NAME
-      cxx-template)
+      ${CXX_TEMPLATE_LIBRARY_NAME})
   target_include_directories(
     ${target}
     PUBLIC
@@ -128,7 +131,7 @@ if(CXX_TEMPLATE_BUILD_STATIC)
   if(WIN32)
     set_target_properties(
       cxx-template-static
-      PROPERTIES OUTPUT_NAME cxx-template-static)
+      PROPERTIES OUTPUT_NAME "${CXX_TEMPLATE_LIBRARY_NAME}-static")
   endif()
   add_library(cxx-template::static ALIAS cxx-template-static)
   if(NOT CXX_TEMPLATE_BUILD_SHARED)
@@ -148,7 +151,15 @@ if(CXX_TEMPLATE_BUILD_CLI)
   add_executable(cxx-template src/cli/main.cpp)
   set_target_properties(
     cxx-template
-    PROPERTIES CXX_STANDARD 23 CXX_STANDARD_REQUIRED YES CXX_EXTENSIONS NO)
+    PROPERTIES
+      OUTPUT_NAME
+      "${CXX_TEMPLATE_CLI_NAME}"
+      CXX_STANDARD
+      23
+      CXX_STANDARD_REQUIRED
+      YES
+      CXX_EXTENSIONS
+      NO)
   target_link_libraries(cxx-template PRIVATE ${default_library})
   install(TARGETS cxx-template RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 endif()
