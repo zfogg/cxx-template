@@ -287,7 +287,7 @@ def rewrite(path: str, text: str, a: argparse.Namespace) -> str:
     text = text.replace("CXX_TEMPLATE", a.symbol_prefix.upper())
     text = text.replace("cxx_template", a.symbol_prefix)
     text = text.replace("cxx-template", a.repository)
-    text = text.replace("0.1.0", a.version)
+    text = text.replace("0.2.0", a.version)
     for token, replacement in protected:
         # Values may themselves contain the default identity, so restore last.
         text = text.replace(
