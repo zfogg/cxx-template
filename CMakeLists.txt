@@ -13,7 +13,7 @@ project(
 include(GNUInstallDirs)
 include(CMakePackageConfigHelpers)
 include(GenerateExportHeader)
-include(cmake/DependencyCache.cmake)
+include(deps/cmake-utils/DependencyCache.cmake)
 include(deps/cmake-utils/CacheLauncher.cmake)
 include(deps/cmake-utils/CxxApi.cmake)
 cmake_utils_configure_cache_launcher()

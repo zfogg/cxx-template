@@ -15,7 +15,7 @@ if(NOT CMAKE_BUILD_TYPE)
 endif()
 set(DEPENDENCY_CACHE_ROOT "${_docs_root}/.deps-cache"
     CACHE PATH "Persistent dependency cache")
-include("${_docs_root}/cmake/DependencyCache.cmake")
+include("${_docs_root}/deps/cmake-utils/DependencyCache.cmake")
 find_program(DOCS_UV uv REQUIRED)
 find_package(Doxygen 1.9 REQUIRED)
 set(_docs_native "${_docs_binary}/native")
