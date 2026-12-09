@@ -6,7 +6,7 @@ if ($isCi -and $env:RELEASE_ARCH -eq 'x86_64') {
     $llvmRoot = Join-Path $env:RUNNER_TEMP 'cxx-template-llvm'
     New-Item -ItemType Directory -Force $llvmRoot | Out-Null
     Invoke-WebRequest -Uri 'https://github.com/llvm/llvm-project/releases/download/llvmorg-23.1.5/clang%2Bllvm-23.1.5-x86_64-pc-windows-msvc.tar.xz' -OutFile $llvmArchive
-    tar -xf $llvmArchive -C $llvmRoot --strip-components 1
+    & "$env:SystemRoot/System32/tar.exe" -xf $llvmArchive -C $llvmRoot --strip-components 1
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
     $llvmBin = Join-Path $llvmRoot 'bin'
     $env:PATH = "$llvmBin;$env:PATH"
