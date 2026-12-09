@@ -21,7 +21,7 @@ jobs:
   validate:
     permissions:
       contents: write
-    uses: zfogg/cxx-github-release-action/.github/workflows/release.yml@949e050e867cf750ad6172289d7c39ece3a666e2
+    uses: zfogg/cxx-github-release-action/.github/workflows/release.yml@8bff01f2ce15f3c4c8301b920b5f40614def7d5b
     with:
       build_script: scripts/release-ci.sh
       release_tag: ${{ github.ref_name }}
