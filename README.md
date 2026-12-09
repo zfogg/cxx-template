@@ -82,6 +82,10 @@ memory limits.
 
 `make install PREFIX=/path/to/prefix` installs the selected libraries, public
 and generated headers, CLI, license, CMake package, and pkg-config metadata.
+`make uninstall PREFIX=/path/to/prefix` removes the files recorded by that
+build's install manifest after verifying they lie inside the prefix. `make
+rebuild` removes the selected build directory and builds again, retaining
+dependency caches.
 From a separate CMake project use `find_package(cxx-template CONFIG REQUIRED)`
 and link `cxx-template::static` or `cxx-template::shared`. Set
 `CMAKE_PREFIX_PATH` to the installation prefix. The C consumer in
