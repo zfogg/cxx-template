@@ -55,9 +55,11 @@ int main(int argc, char **argv) {
       std::fputs("Prime generation failed.\n", stderr);
       return 1;
     }
-    if ((!nth || i + 1 == count) &&
-        std::printf("%llu\n", static_cast<unsigned long long>(prime)) < 0)
-      return 1;
+    if (!nth || i + 1 == count) {
+      if (std::printf("%llu\n", static_cast<unsigned long long>(prime)) < 0 ||
+          std::ferror(stdout))
+        return 1;
+    }
   }
   return std::fflush(stdout) == 0 ? 0 : 1;
 }

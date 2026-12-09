@@ -18,6 +18,7 @@ for tool in git cmake ninja clang clang++ cargo dprint python3; do
 	fi
 done
 python3 scripts/bootstrap-submodules.py
+cmake -P scripts/bootstrap-raplace.cmake
 if [ "$hooks" = 1 ]; then sh scripts/install-git-hooks.sh; fi
 cmake --version
 clang --version

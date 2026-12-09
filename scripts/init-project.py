@@ -183,6 +183,10 @@ def rewrite(path: str, text: str, a: argparse.Namespace) -> str:
             protected.append((token, new))
 
     protect("github.com/zfogg/cxx-template/ffi/go", a.go_module)
+    protect(
+        "https://zfogg.github.io/cxx-template/",
+        f"https://{a.owner}.github.io/{a.repository}/",
+    )
     protect("zfogg/cxx-template", f"{a.owner}/{a.repository}")
     if path == "CMakeLists.txt":
         protect("project(\n  cxx-template\n", f"project(\n  {a.project_name}\n")

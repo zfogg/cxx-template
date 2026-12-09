@@ -45,3 +45,36 @@ TEST_CASE("independent iterators and invalid inputs", "[unit]") {
   CHECK(cxx_template_nth(0, &value) == CXX_TEMPLATE_INVALID_ARGUMENT);
   CHECK(cxx_template_first(1, nullptr) == CXX_TEMPLATE_INVALID_ARGUMENT);
 }
+
+TEST_CASE("first hundred primes and segment boundaries", "[unit]") {
+  constexpr std::array<uint64_t, 100> expected = {
+      2,   3,   5,   7,   11,  13,  17,  19,  23,  29,  31,  37,  41,  43,  47,
+      53,  59,  61,  67,  71,  73,  79,  83,  89,  97,  101, 103, 107, 109, 113,
+      127, 131, 137, 139, 149, 151, 157, 163, 167, 173, 179, 181, 191, 193, 197,
+      199, 211, 223, 227, 229, 233, 239, 241, 251, 257, 263, 269, 271, 277, 281,
+      283, 293, 307, 311, 313, 317, 331, 337, 347, 349, 353, 359, 367, 373, 379,
+      383, 389, 397, 401, 409, 419, 421, 431, 433, 439, 443, 449, 457, 461, 463,
+      467, 479, 487, 491, 499, 503, 509, 521, 523, 541};
+  std::array<uint64_t, 100> actual{};
+  REQUIRE(cxx_template_first(actual.size(), actual.data()) == CXX_TEMPLATE_OK);
+  CHECK(actual == expected);
+
+  cxx_template_iterator *raw = nullptr;
+  REQUIRE(cxx_template_iterator_create(&raw) == CXX_TEMPLATE_OK);
+  const std::unique_ptr<cxx_template_iterator,
+                        decltype(&cxx_template_iterator_destroy)>
+      it(raw, cxx_template_iterator_destroy);
+  uint64_t value = 0, previous = 0;
+  do {
+    previous = value;
+    REQUIRE(cxx_template_iterator_next(it.get(), &value) == CXX_TEMPLATE_OK);
+  } while (value < 32771);
+  CHECK(previous == 32749);
+  CHECK(value == 32771);
+  do {
+    previous = value;
+    REQUIRE(cxx_template_iterator_next(it.get(), &value) == CXX_TEMPLATE_OK);
+  } while (value < 65537);
+  CHECK(previous == 65521);
+  CHECK(value == 65537);
+}

@@ -1,5 +1,15 @@
 # Design and reference inventory
 
+The template identity is `zfogg/cxx-template`. The repository directory, CMake
+project, CLI and safe Rust package are `cxx-template`; the sys package is
+`cxx-template-sys`. The shared and static build targets are `libcxx-template`
+and `libcxx-template-static`, with installed aliases `cxx-template::shared`
+and `cxx-template::static`. The public header is `include/cxx-template/lib.h`,
+the C symbol prefix is `cxx_template_`, and the macro prefix is
+`CXX_TEMPLATE_`. The Go module is `github.com/zfogg/cxx-template/ffi/go` and
+the intended Pages URL is `https://zfogg.github.io/cxx-template/`. Initialization
+adapts these names for a new project.
+
 This repository is in development. The C ABI owns iterator storage and exposes
 explicit create/destroy operations; consumers own output buffers. Each iterator
 contains a fixed 32 KiB segment. Each segment constructs a temporary sieve up
@@ -30,3 +40,11 @@ Reference work inspected so far:
 
 The local checkouts of several references are behind their upstream branches;
 their current versions must be checked before adopting additional details.
+
+GitHub's template documentation describes a new single-commit history, but does
+not promise that submodule gitlinks survive generation. A GitHub community
+report describes gitlinks being omitted even though `.gitmodules` was copied.
+`scripts/bootstrap-submodules.py` checks the index, restores only missing pinned
+gitlinks, and stages those restorations before initializing the submodules. This
+path has been tested by removing the gitlinks from a disposable local clone;
+an actual GitHub-generated repository still needs verification.
