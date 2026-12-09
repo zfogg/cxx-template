@@ -58,6 +58,12 @@ function(cxx_template_configure_target target)
       YES
       CXX_EXTENSIONS
       NO)
+  # CMake's module dyndep scan can otherwise defer recompilation after a
+  # header edit until the next Ninja invocation. This project uses headers,
+  # not C++ modules; a project adopting modules can opt in explicitly.
+  if(NOT DEFINED CMAKE_CXX_SCAN_FOR_MODULES)
+    set_target_properties(${target} PROPERTIES CXX_SCAN_FOR_MODULES OFF)
+  endif()
   if((MSVC OR CMAKE_C_SIMULATE_ID STREQUAL "MSVC")
      AND NOT DEFINED CMAKE_MSVC_RUNTIME_LIBRARY)
     # Rust defaults to the dynamic MSVC runtime even for Debug builds.
