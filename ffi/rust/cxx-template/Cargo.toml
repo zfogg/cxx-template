@@ -1,9 +1,9 @@
 [package]
 name = "cxx-template"
-version = "0.3.0"
+version = "0.4.0"
 edition = "2021"
 license = "MIT"
 description = "Safe bindings for cxx-template"
 
 [dependencies]
-cxx-template-sys = { path = "../cxx-template-sys", version = "0.3.0" }
+cxx-template-sys = { path = "../cxx-template-sys", version = "0.4.0" }

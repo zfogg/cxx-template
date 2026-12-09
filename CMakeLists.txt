@@ -6,7 +6,7 @@ if(NOT DEFINED CMAKE_EXPORT_COMPILE_COMMANDS
 endif()
 project(
   cxx-template
-  VERSION 0.3.0
+  VERSION 0.4.0
   DESCRIPTION "Reusable native C and C++ project template"
   LANGUAGES C CXX)
 
