@@ -17,13 +17,14 @@ if(NOT RECAST_HOST_CXX)
     REQUIRED)
   set(RECAST_HOST_CXX "${RECAST_HOST_CXX_DEFAULT}")
 endif()
-set(_recast_cache
-    "${DEPENDENCY_CACHE_ROOT}/Release/${DEPENDENCY_CACHE_PLATFORM}")
+set(_recast_cache "${DEPENDENCY_CACHE_ROOT}/Release")
 string(
   SHA256 _recast_identity
   "${PROJECT_SOURCE_DIR}/deps/recast;${CMAKE_HOST_SYSTEM_NAME};${CMAKE_HOST_SYSTEM_PROCESSOR};${RECAST_HOST_CXX};${RECAST_LLVM_DEV_ROOT}"
 )
-set(_recast_build "${_recast_cache}/build/recast-7a83dc9/${_recast_identity}")
+set(_recast_build
+    "${_recast_cache}/build/${DEPENDENCY_CACHE_PLATFORM}/recast-7a83dc9/${_recast_identity}"
+)
 if(CMAKE_HOST_WIN32)
   set(_recast_executable "${_recast_build}/bin/recast.exe")
 else()
@@ -39,7 +40,7 @@ externalproject_add(
   CMAKE_ARGS
     "-DCMAKE_BUILD_TYPE=Release" "-DCMAKE_CXX_COMPILER=${RECAST_HOST_CXX}"
     "-DBUILD_TESTING=OFF" "-DRECAST_BUILD_DOCS=OFF"
-    "-DRECAST_DEPS_CACHE_DIR=${_recast_cache}/src/recast-llvm"
+    "-DRECAST_DEPS_CACHE_DIR=${_recast_cache}/src/${DEPENDENCY_CACHE_PLATFORM}/recast-llvm"
     "-DRECAST_LLVM_DEV_ROOT=${RECAST_LLVM_DEV_ROOT}"
   BUILD_COMMAND
     "${CMAKE_COMMAND}"
