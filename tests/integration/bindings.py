@@ -4,6 +4,7 @@
 import argparse
 import hashlib
 import os
+import platform
 from pathlib import Path
 import subprocess
 
@@ -39,6 +40,9 @@ if args.language == "python":
 elif args.language == "rust":
     command = ["cargo", "test", "--locked", "--workspace"]
 else:
+    if os.name == "nt" and platform.machine().lower() in {"arm64", "aarch64"}:
+        # The hosted runner also has x64 MinGW; select the native ARM compiler.
+        env.setdefault("CC", "clang")
     # Go does not track external headers and libraries in its build cache.
     # A content fingerprint in the cgo flags invalidates only affected builds.
     digest = hashlib.sha256()
