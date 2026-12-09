@@ -84,11 +84,39 @@ fetchcontent_declare(
   SOURCE_DIR "${catch_source}"
   BINARY_DIR "${catch_build}")
 fetchcontent_makeavailable(Catch2)
+if((MSVC OR CMAKE_CXX_SIMULATE_ID STREQUAL "MSVC")
+   AND NOT DEFINED CMAKE_MSVC_RUNTIME_LIBRARY)
+  # The Catch2 C++ ABI must use the same MSVC runtime as first-party tests.
+  set_target_properties(
+    Catch2 Catch2WithMain
+    PROPERTIES MSVC_RUNTIME_LIBRARY MultiThreadedDLL)
+endif()
 list(APPEND CMAKE_MODULE_PATH "${catch_source}/extras")
-include(Catch)
-add_executable(cxx-template-catch tests/unit/prime_tests.cpp)
-cxx_template_configure_target(cxx-template-catch)
-target_link_libraries(
-  cxx-template-catch
-  PRIVATE ${default_library} Catch2::Catch2WithMain)
-catch_discover_tests(cxx-template-catch)
+function(cxx_template_configure_catch target)
+  cxx_template_configure_target(${target})
+  target_link_libraries(
+    ${target}
+    PRIVATE ${default_library} Catch2::Catch2WithMain)
+  if(CMAKE_CXX_COMPILER_ID MATCHES "Clang"
+     AND CMAKE_CXX_COMPILER_VERSION VERSION_GREATER_EQUAL 23)
+    # Catch2 uses __COUNTER__ in its registration macros; Clang 23 diagnoses
+    # that macro as a future-C extension at each invocation under -Wpedantic.
+    target_compile_options(${target} PRIVATE -Wno-c2y-extensions)
+  endif()
+endfunction()
+if(CXX_TEMPLATE_BUILD_TESTS)
+  include(Catch)
+  add_executable(cxx-template-catch tests/unit/prime_tests.cpp)
+  cxx_template_configure_catch(cxx-template-catch)
+  catch_discover_tests(cxx-template-catch)
+endif()
+if(CXX_TEMPLATE_BUILD_BENCHMARKS)
+  add_executable(cxx-template-bench benchmarks/prime.cpp)
+  cxx_template_configure_catch(cxx-template-bench)
+  add_custom_target(
+    benchmark
+    COMMAND "$<TARGET_FILE:cxx-template-bench>" "[benchmark]"
+    DEPENDS cxx-template-bench
+    USES_TERMINAL
+    VERBATIM)
+endif()

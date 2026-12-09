@@ -1,4 +1,9 @@
 cmake_minimum_required(VERSION 4.5)
+if(NOT DEFINED CMAKE_EXPORT_COMPILE_COMMANDS
+   OR CMAKE_EXPORT_COMPILE_COMMANDS STREQUAL "")
+  set(CMAKE_EXPORT_COMPILE_COMMANDS ON
+      CACHE BOOL "Generate the compilation database" FORCE)
+endif()
 project(
   cxx-template
   VERSION 0.1.0
@@ -12,13 +17,14 @@ include(cmake/DependencyCache.cmake)
 include(deps/cmake-utils/CacheLauncher.cmake)
 include(deps/cmake-utils/CxxApi.cmake)
 cmake_utils_configure_cache_launcher()
-set(CMAKE_EXPORT_COMPILE_COMMANDS ON
-    CACHE BOOL "Generate the compilation database")
 
 option(CXX_TEMPLATE_BUILD_SHARED "Build shared library" ON)
 option(CXX_TEMPLATE_BUILD_STATIC "Build static library" ON)
 option(CXX_TEMPLATE_BUILD_CLI "Build CLI" ON)
 option(CXX_TEMPLATE_BUILD_TESTS "Build tests" ON)
+option(CXX_TEMPLATE_BUILD_BENCHMARKS "Build optional benchmarks" OFF)
+option(CXX_TEMPLATE_BUILD_EXAMPLES "Build examples" OFF)
+option(CXX_TEMPLATE_BUILD_DOCS "Expose documentation targets" OFF)
 set(CXX_TEMPLATE_CLI_LINKAGE "auto"
     CACHE STRING "CLI linkage: auto, static, or shared")
 set_property(CACHE CXX_TEMPLATE_CLI_LINKAGE PROPERTY STRINGS auto static shared)
@@ -35,10 +41,7 @@ if(NOT CXX_TEMPLATE_BUILD_SHARED AND NOT CXX_TEMPLATE_BUILD_STATIC)
   )
 endif()
 
-include(deps/raplace/cmake/Raplace.cmake)
-raplace_prepare_host(
-  RAPLACE_HOST PACKAGE_DIR "${PROJECT_SOURCE_DIR}/deps/raplace" TARGET_DIR
-  "${DEPENDENCY_CACHE_BUILD_DIR}/raplace-host-${CMAKE_HOST_SYSTEM_PROCESSOR}")
+include(cmake/RaplaceHost.cmake)
 raplace_add_target(
   version_header
   EXECUTABLE
@@ -55,7 +58,7 @@ raplace_add_target(
   version.h)
 
 function(cxx_template_library target kind exported)
-  add_library(${target} ${kind} src/lib.c)
+  add_library(${target} ${kind} src/lib.c src/version.c)
   add_dependencies(${target} version_header)
   cmake_utils_set_explicit_api(${target})
   cxx_template_configure_target(${target})
@@ -157,13 +160,29 @@ endif()
 
 if(CXX_TEMPLATE_BUILD_TESTS)
   enable_testing()
+  find_package(Python3 3.11 REQUIRED COMPONENTS Interpreter)
+endif()
+if(CXX_TEMPLATE_BUILD_TESTS OR CXX_TEMPLATE_BUILD_BENCHMARKS)
   include(cmake/Testing.cmake)
+endif()
+if(CXX_TEMPLATE_BUILD_TESTS)
   add_executable(cxx-template-test tests/unit/test.c)
   cxx_template_configure_target(cxx-template-test)
   target_link_libraries(cxx-template-test PRIVATE ${default_library})
   add_test(NAME native COMMAND cxx-template-test)
+  add_test(
+    NAME release-safety
+    COMMAND
+      "${Python3_EXECUTABLE}"
+      -m
+      unittest
+      discover
+      -s
+      "${PROJECT_SOURCE_DIR}/tests/integration"
+      -p
+      test_release_safety.py
+      -v)
   if(CXX_TEMPLATE_BUILD_CLI)
-    find_package(Python3 REQUIRED COMPONENTS Interpreter)
     add_test(
       NAME cli-integration
       COMMAND
@@ -177,7 +196,22 @@ if(CXX_TEMPLATE_BUILD_TESTS)
   endif()
 endif()
 
+if(CXX_TEMPLATE_BUILD_EXAMPLES)
+  add_executable(cxx-template-example examples/first.c)
+  cxx_template_configure_target(cxx-template-example)
+  target_link_libraries(cxx-template-example PRIVATE ${default_library})
+endif()
+
+include(cmake/Bindings.cmake)
+
+if(CXX_TEMPLATE_BUILD_DOCS)
+  include(docs/targets.cmake)
+endif()
+
 install(DIRECTORY include/ DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
+install(
+  FILES LICENSE NOTICE
+  DESTINATION "${CMAKE_INSTALL_DATADIR}/licenses/cxx-template")
 install(
   FILES "${PROJECT_BINARY_DIR}/generated/cxx-template/export.h"
   DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/cxx-template")

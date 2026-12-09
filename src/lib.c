@@ -1,4 +1,3 @@
-#include "version.h"
 #include <cxx-template/lib.h>
 
 #include <stdlib.h>
@@ -135,5 +134,3 @@ cxx_template_status cxx_template_first(size_t count, uint64_t *out) {
   cxx_template_iterator_destroy(it);
   return status;
 }
-
-const char *cxx_template_version(void) { return CXX_TEMPLATE_VERSION; }

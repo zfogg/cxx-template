@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 from pathlib import Path, PurePosixPath
@@ -14,6 +15,7 @@ import sys
 ROOT = Path(__file__).resolve().parent.parent
 SCRIPT = "scripts/init-project.py"
 MARKER = ".template-initialized.json"
+MANIFEST = ".template-manifest.json"
 GO_KEYWORDS = set(
     "break default func interface select case defer go map struct chan else goto package switch const fallthrough if range type continue for import return var".split()
 )
@@ -138,6 +140,17 @@ def tracked_files() -> list[str]:
     return files
 
 
+def fingerprint(path: Path) -> str:
+    data = path.read_bytes()
+    if b"\0" not in data:
+        try:
+            data.decode("utf-8")
+            data = data.replace(b"\r\n", b"\n")
+        except UnicodeDecodeError:
+            pass
+    return hashlib.sha256(data).hexdigest()
+
+
 def assert_removable(directory: str, tracked: set[str]) -> None:
     path = ROOT / directory
     if not path.exists():
@@ -188,6 +201,36 @@ def rewrite(path: str, text: str, a: argparse.Namespace) -> str:
         f"https://{a.owner}.github.io/{a.repository}/",
     )
     protect("zfogg/cxx-template", f"{a.owner}/{a.repository}")
+    if path == "README.md":
+        section = re.search(
+            r"<!-- TEMPLATE_SETUP_START -->.*?<!-- TEMPLATE_SETUP_END -->",
+            text,
+            re.DOTALL,
+        )
+        if not section:
+            raise ValueError("template README setup section is missing")
+        protect(
+            section.group(),
+            f"## Setup\n\nClone [the repository](https://github.com/{a.owner}/{a.repository}) with submodules, then run `make setup`. If GitHub omitted submodule gitlinks, review and commit the restored pins.\n",
+        )
+        protect("# cxx-template", f"# {a.project_name}")
+        protect("`cxx-template` executable", f"`{a.cli_name}` executable")
+        for option in ("--nth", "--to-nth", "--version"):
+            protect(f"cxx-template {option}", f"{a.cli_name} {option}")
+    if path == "docs/cxx.md":
+        protect("`cxx-template` CLI", f"`{a.cli_name}` CLI")
+    if path == "docs/design.md":
+        section = re.search(
+            r"The template identity is .*?adapts these names for a new project\.",
+            text,
+            re.DOTALL,
+        )
+        if not section:
+            raise ValueError("template design identity section is missing")
+        protect(
+            section.group(),
+            f"The repository is `{a.owner}/{a.repository}`. The CMake project is `{a.project_name}`, the CLI is `{a.cli_name}`, and the library artifact is `{a.library_name}`. The Rust packages are `{a.rust_package}` and `{a.rust_sys_package}`. The build targets are `lib{a.repository}` and `lib{a.repository}-static`, with installed aliases `{a.repository}::shared` and `{a.repository}::static`. The public header is `include/{a.repository}/lib.h`, the C symbol prefix is `{a.symbol_prefix}_`, and the macro prefix is `{a.symbol_prefix.upper()}_`. The Go module is `{a.go_module}` and the Pages URL is `https://{a.owner}.github.io/{a.repository}/`.",
+        )
     if path == "CMakeLists.txt":
         protect("project(\n  cxx-template\n", f"project(\n  {a.project_name}\n")
         protect(
@@ -203,6 +246,16 @@ def rewrite(path: str, text: str, a: argparse.Namespace) -> str:
             'CXX_TEMPLATE_CLI_NAME "cxx-template"',
             f'CXX_TEMPLATE_CLI_NAME "{a.cli_name}"',
         )
+    if path == "docs/site.json":
+        protect('"name": "cxx-template"', f'"name": {json.dumps(a.project_name)}')
+        protect('"package": "cxx-template"', f'"package": {json.dumps(a.rust_package)}')
+        protect(
+            '"description": "A reusable native C and C++ project template with a prime sieve example."',
+            f'"description": {json.dumps(a.description, ensure_ascii=False)}',
+        )
+        protect("cxx_template/", a.rust_package.replace("-", "_") + "/")
+    if path == "docs/docs-native.pc.in":
+        protect("-lcxx-template", f"-l{a.library_name}")
     if path == "src/cli/main.cpp":
         protect("Usage: cxx-template", f"Usage: {a.cli_name}")
     if path.startswith("ffi/rust/"):
@@ -254,13 +307,29 @@ def main() -> int:
         raise ValueError(
             "commit or remove tracked and untracked changes before initialization"
         )
-    files = tracked_files()
+    tracked = set(tracked_files())
+    manifest_path = ROOT / MANIFEST
+    if MANIFEST not in tracked or not manifest_path.is_file():
+        raise ValueError(
+            "the template manifest is missing; initialize from an intact template checkout"
+        )
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    if manifest.get("format") != 1 or not isinstance(manifest.get("files"), dict):
+        raise ValueError("the template manifest is invalid")
+    files = sorted(manifest["files"])
+    for path in files:
+        if (
+            path not in tracked
+            or not (ROOT / path).is_file()
+            or fingerprint(ROOT / path) != manifest["files"][path]
+        ):
+            raise ValueError(f"template file has been customized or is missing: {path}")
     tracked = set(files)
     if a.without_rust:
         assert_removable("ffi/rust", tracked)
     if a.without_go:
         assert_removable("ffi/go", tracked)
-    changes: dict[str, tuple[str, bytes, int] | None] = {}
+    changes: dict[str, tuple[str, bytes, int] | None] = {MANIFEST: None}
     destinations = set()
     for path in files:
         if path == SCRIPT:
@@ -276,10 +345,19 @@ def main() -> int:
         before = source.read_bytes()
         try:
             text = before.decode("utf-8")
+            crlf = b"\r\n" in before and before.replace(b"\r\n", b"").count(b"\n") == 0
+            if crlf:
+                text = text.replace("\r\n", "\n")
         except UnicodeDecodeError:
             text = None
         target = destination(path, a)
-        after = rewrite(path, text, a).encode("utf-8") if text is not None else before
+        if text is None:
+            after = before
+        else:
+            output_text = rewrite(path, text, a)
+            if crlf:
+                output_text = output_text.replace("\n", "\r\n")
+            after = output_text.encode("utf-8")
         if target in destinations:
             raise ValueError(f"multiple files would be written to {target}")
         destinations.add(target)

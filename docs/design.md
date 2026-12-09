@@ -34,12 +34,12 @@ Reference work inspected so far:
   standalone documentation orchestration.
 - `c-cpp-github-release/.github/workflows/release.yml` at
   `dd9451c52e29c61af33f0146d2743958e93ab1cb`: six native build jobs and one ZIP
-  per job. Its publication behavior still requires review against safe recovery.
+  per job. Its publisher can overwrite an existing asset, so this template
+  disables that publisher and validates existing checksums before uploading.
 - `libplatform`, `libflags`, `recast`, `zdirstat`, `spaniel`, and libgetmedia
   issue 2: dependency, API, release, tooling and overall architecture context.
 
-The local checkouts of several references are behind their upstream branches;
-their current versions must be checked before adopting additional details.
+Pin and review upstream changes before updating shared infrastructure.
 
 GitHub's template documentation describes a new single-commit history, but does
 not promise that submodule gitlinks survive generation. A GitHub community

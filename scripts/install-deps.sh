@@ -1,22 +1,55 @@
 #!/bin/sh
 set -eu
 hooks=1
+with_go=0
+ci=false
+if [ "${CI:-}" = true ]; then
+	ci=true
+	hooks=0
+fi
 for arg in "$@"; do
 	case "$arg" in
 	--no-hooks) hooks=0 ;;
+	--with-go) with_go=1 ;;
 	--noninteractive) ;;
+	linux | macos | windows) ;;
 	*)
 		printf 'Unknown setup option: %s\n' "$arg" >&2
 		exit 2
 		;;
 	esac
 done
-for tool in git cmake ninja clang clang++ cargo dprint python3; do
+if $ci; then
+	: "${CXX_TEMPLATE_SETUP_BUILD_TYPE:=Release}"
+	export CXX_TEMPLATE_SETUP_BUILD_TYPE
+	if ! command -v cmake >/dev/null 2>&1 || ! command -v ninja >/dev/null 2>&1 ||
+		! python3 -c 'import re,subprocess; s=subprocess.check_output(["cmake","--version"],text=True); m=re.search(r"cmake version (\d+)\.(\d+)",s); raise SystemExit(0 if m and tuple(map(int,m.groups())) >= (4,5) else 1)'; then
+		ci_bin=$(python3 scripts/install-ci-tools.py)
+		export PATH="$ci_bin:$PATH"
+	fi
+fi
+for tool in git cmake ninja clang clang++ python3; do
 	if ! command -v "$tool" >/dev/null 2>&1; then
 		printf 'Required tool not found: %s. Install it with your platform package manager.\n' "$tool" >&2
 		exit 1
 	fi
 done
+if [ -z "${RAPLACE_EXECUTABLE:-}" ] && ! command -v cargo >/dev/null 2>&1; then
+	printf '%s\n' 'Cargo is required to bootstrap Raplace; alternatively set RAPLACE_EXECUTABLE.' >&2
+	exit 1
+fi
+if [ "$with_go" = 1 ]; then
+	for tool in go pkg-config; do
+		if ! command -v "$tool" >/dev/null 2>&1; then
+			printf 'Required for the Go binding: %s. Install it or remove the Go binding.\n' "$tool" >&2
+			exit 1
+		fi
+	done
+fi
+if ! $ci && ! command -v dprint >/dev/null 2>&1; then
+	printf '%s\n' 'Required tool not found: dprint. Install it with your platform package manager.' >&2
+	exit 1
+fi
 python3 scripts/bootstrap-submodules.py
 cmake -P scripts/bootstrap-raplace.cmake
 if [ "$hooks" = 1 ]; then sh scripts/install-git-hooks.sh; fi

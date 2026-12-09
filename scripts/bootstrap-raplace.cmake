@@ -15,13 +15,6 @@ if(NOT CMAKE_BUILD_TYPE MATCHES "^(Debug|Release|RelWithDebInfo|MinSizeRel)$")
   message(FATAL_ERROR "Invalid setup build type: ${CMAKE_BUILD_TYPE}")
 endif()
 include("${PROJECT_SOURCE_DIR}/cmake/DependencyCache.cmake")
-include("${PROJECT_SOURCE_DIR}/deps/raplace/cmake/Raplace.cmake")
-if(DEFINED ENV{RAPLACE_EXECUTABLE}
-   AND NOT "$ENV{RAPLACE_EXECUTABLE}" STREQUAL "")
-  set(RAPLACE_EXECUTABLE "$ENV{RAPLACE_EXECUTABLE}")
-endif()
-raplace_prepare_host(
-  executable PACKAGE_DIR "${PROJECT_SOURCE_DIR}/deps/raplace" TARGET_DIR
-  "${DEPENDENCY_CACHE_BUILD_DIR}/raplace-host-${CMAKE_HOST_SYSTEM_PROCESSOR}")
-execute_process(COMMAND "${executable}" --version COMMAND_ERROR_IS_FATAL ANY)
-message(STATUS "Raplace host executable: ${executable}")
+include("${PROJECT_SOURCE_DIR}/cmake/RaplaceHost.cmake")
+execute_process(COMMAND "${RAPLACE_HOST}" --version COMMAND_ERROR_IS_FATAL ANY)
+message(STATUS "Raplace host executable: ${RAPLACE_HOST}")

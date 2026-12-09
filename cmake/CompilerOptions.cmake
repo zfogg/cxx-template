@@ -58,6 +58,13 @@ function(cxx_template_configure_target target)
       YES
       CXX_EXTENSIONS
       NO)
+  if((MSVC OR CMAKE_C_SIMULATE_ID STREQUAL "MSVC")
+     AND NOT DEFINED CMAKE_MSVC_RUNTIME_LIBRARY)
+    # Rust defaults to the dynamic MSVC runtime even for Debug builds.
+    set_target_properties(
+      ${target}
+      PROPERTIES MSVC_RUNTIME_LIBRARY MultiThreadedDLL)
+  endif()
   if(cxx_template_use_lld)
     set_target_properties(${target} PROPERTIES LINKER_TYPE LLD)
   endif()

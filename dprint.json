@@ -8,7 +8,18 @@
   "markup": {},
   "malva": {},
   "shuck": {},
+  "yaml": {},
+  "dockerfile": {},
+  "exec": {
+    "cwd": "${configDir}",
+    "commands": [
+      { "command": "rustfmt --edition 2021", "exts": ["rs"] },
+      { "command": "gofmt", "exts": ["go"] },
+      { "command": "swift-format format", "exts": ["swift"] }
+    ]
+  },
   "excludes": [
+    ".template-manifest.json",
     "**/.git/**",
     "**/.deps-cache/**",
     "deps/**",
@@ -53,6 +64,9 @@
     "npm:@dprint/ruff@0.12.4",
     "npm:dprint-plugin-markup@0.28.0",
     "npm:dprint-plugin-malva@0.16.1",
-    "npm:@dprint/shuck@0.2.9"
+    "npm:@dprint/shuck@0.2.9",
+    "npm:dprint-plugin-yaml@0.6.0",
+    "npm:@dprint/dockerfile@0.10.1",
+    "npm:@dprint/exec@0.9.1/plugin.json@3d65dde97cc4ed73616d0d9c7c446cd2679e7064ff8c128b6a59cdb1a6d09863"
   ]
 }
