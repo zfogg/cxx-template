@@ -147,14 +147,20 @@ cxx_template_status cxx_template_for_each_prime(
   if (status != CXX_TEMPLATE_OK)
     return status;
   defer(cxx_template_iterator_destroy(it));
+#ifndef _MSC_VER
   closure(visit, int, (uint64_t value), (copy(callback), copy(context)),
           { return callback(value, context); });
+#endif
   for (uint64_t i = 0; i < count; ++i) {
     uint64_t prime;
     status = cxx_template_iterator_next(it, &prime);
     if (status != CXX_TEMPLATE_OK)
       break;
+#ifdef _MSC_VER
+    if (!callback(prime, context)) {
+#else
     if (!visit(prime)) {
+#endif
       status = CXX_TEMPLATE_STOPPED;
       break;
     }

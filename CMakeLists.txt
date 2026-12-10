@@ -4,6 +4,26 @@ if(NOT DEFINED CMAKE_EXPORT_COMPILE_COMMANDS
   set(CMAKE_EXPORT_COMPILE_COMMANDS ON
       CACHE BOOL "Generate the compilation database" FORCE)
 endif()
+# Keep the legacy LLD opt-out working for existing configurations.
+if(
+  DEFINED
+  CXX_TEMPLATE_PREFER_LLD
+  AND
+  NOT
+  CXX_TEMPLATE_PREFER_LLD
+  AND
+  NOT
+  DEFINED
+  CMAKE_LINKER_TYPE
+  AND
+  NOT
+  DEFINED
+  CMAKE_UTILS_LINKER)
+  set(CMAKE_LINKER_TYPE DEFAULT CACHE STRING "Linker type")
+endif()
+include(deps/cmake-utils/build_system/Multiple.cmake)
+cmake_utils_select_build_system()
+
 project(
   cxx-template
   VERSION 0.5.0

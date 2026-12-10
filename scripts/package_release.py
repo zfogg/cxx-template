@@ -314,8 +314,6 @@ def main() -> int:
         "-G",
         "Ninja",
         "-DCMAKE_BUILD_TYPE=Release",
-        "-DCMAKE_C_COMPILER=" + os.environ.get("CXX_TEMPLATE_RELEASE_CC", "clang"),
-        "-DCMAKE_CXX_COMPILER=" + os.environ.get("CXX_TEMPLATE_RELEASE_CXX", "clang++"),
         "-DCXX_TEMPLATE_BUILD_SHARED=ON",
         "-DCXX_TEMPLATE_BUILD_STATIC=ON",
         "-DCXX_TEMPLATE_BUILD_CLI=ON",
@@ -328,9 +326,23 @@ def main() -> int:
         "-DCXX_TEMPLATE_BUILD_PYTHON="
         + ("ON" if (ROOT / "ffi/python/pyproject.toml").is_file() else "OFF"),
     ]
+    for variable, language in (
+        ("CXX_TEMPLATE_RELEASE_CC", "C"),
+        ("CXX_TEMPLATE_RELEASE_CXX", "CXX"),
+    ):
+        if os.environ.get(variable):
+            configure.append(f"-DCMAKE_{language}_COMPILER={os.environ[variable]}")
     if os.environ.get("RAPLACE_EXECUTABLE"):
         configure.append("-DRAPLACE_EXECUTABLE=" + os.environ["RAPLACE_EXECUTABLE"])
     run(*configure)
+    # Installed C consumers must use the selected compiler, including when it
+    # was chosen by the shared fallback order rather than an environment override.
+    cache = (build / "CMakeCache.txt").read_text(encoding="utf-8")
+    selected_c = next(
+        line.split("=", 1)[1]
+        for line in cache.splitlines()
+        if line.startswith("CMAKE_C_COMPILER:")
+    )
     run("cmake", "--build", str(build), "--parallel")
     run(
         "ctest",
@@ -412,8 +424,7 @@ def main() -> int:
                     "-G",
                     "Ninja",
                     "-DCMAKE_BUILD_TYPE=Release",
-                    "-DCMAKE_C_COMPILER="
-                    + os.environ.get("CXX_TEMPLATE_RELEASE_CC", "clang"),
+                    "-DCMAKE_C_COMPILER=" + selected_c,
                     "-DCMAKE_PREFIX_PATH=" + str(prefix),
                     "-DCONSUMER_LINKAGE=" + linkage,
                 )

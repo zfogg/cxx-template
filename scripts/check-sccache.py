@@ -65,11 +65,12 @@ try:
                 "-G",
                 "Ninja",
                 "-DCMAKE_BUILD_TYPE=Debug",
-                "-DCMAKE_C_COMPILER=" + env.get("C_COMPILER", "clang"),
-                "-DCMAKE_CXX_COMPILER=" + env.get("CXX_COMPILER", "clang++"),
                 "-DCXX_TEMPLATE_BUILD_TESTS=OFF",
                 "-DCXX_TEMPLATE_BUILD_SHARED=OFF",
             ]
+            for variable, language in (("C_COMPILER", "C"), ("CXX_COMPILER", "CXX")):
+                if env.get(variable):
+                    args.append(f"-DCMAKE_{language}_COMPILER={env[variable]}")
             if env.get("RAPLACE_EXECUTABLE"):
                 args.append("-DRAPLACE_EXECUTABLE=" + env["RAPLACE_EXECUTABLE"])
             run(*args)

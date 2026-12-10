@@ -4,8 +4,9 @@ PREFIX ?= /usr/local
 JOBS ?= 2
 CMAKE_ARGS ?=
 PYTHON ?= python3
-C_COMPILER ?= clang
-CXX_COMPILER ?= clang++
+C_COMPILER ?=
+CXX_COMPILER ?=
+COMPILER_ARGS = $(if $(strip $(C_COMPILER)),-DCMAKE_C_COMPILER="$(C_COMPILER)") $(if $(strip $(CXX_COMPILER)),-DCMAKE_CXX_COMPILER="$(CXX_COMPILER)")
 DOCS_BUILD_DIR ?= build/docs
 RELEASE_OUTPUT ?= dist
 CXX_TEMPLATE_SETUP_BUILD_TYPE := $(BUILD_TYPE)
@@ -19,7 +20,7 @@ help:
 	@echo 'Options: BUILD_TYPE=Debug BUILD_DIR=build/Debug PREFIX=/usr/local JOBS=2 CMAKE_ARGS=...'
 
 configure:
-	cmake -S . -B "$(BUILD_DIR)" -G Ninja -DCMAKE_BUILD_TYPE="$(BUILD_TYPE)" -DCMAKE_C_COMPILER="$(C_COMPILER)" -DCMAKE_CXX_COMPILER="$(CXX_COMPILER)" $(CMAKE_ARGS)
+	cmake -S . -B "$(BUILD_DIR)" -G Ninja -DCMAKE_BUILD_TYPE="$(BUILD_TYPE)" $(COMPILER_ARGS) $(CMAKE_ARGS)
 
 build: configure
 	cmake --build "$(BUILD_DIR)" --parallel "$(JOBS)"
@@ -80,7 +81,7 @@ lint: configure
 	clang-tidy -p "$(BUILD_DIR)" src/lib.c src/version.c src/cli/main.cpp
 
 benchmark:
-	cmake -S . -B "$(BUILD_DIR)" -G Ninja -DCMAKE_BUILD_TYPE="$(BUILD_TYPE)" -DCMAKE_C_COMPILER="$(C_COMPILER)" -DCMAKE_CXX_COMPILER="$(CXX_COMPILER)" -DCXX_TEMPLATE_BUILD_BENCHMARKS=ON $(CMAKE_ARGS)
+	cmake -S . -B "$(BUILD_DIR)" -G Ninja -DCMAKE_BUILD_TYPE="$(BUILD_TYPE)" $(COMPILER_ARGS) -DCXX_TEMPLATE_BUILD_BENCHMARKS=ON $(CMAKE_ARGS)
 	cmake --build "$(BUILD_DIR)" --target benchmark --parallel "$(JOBS)"
 
 sanitize:

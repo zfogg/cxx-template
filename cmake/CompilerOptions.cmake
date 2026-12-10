@@ -26,22 +26,7 @@ if(
       "This MSVC-compatible toolchain does not support the requested instrumentation configuration"
   )
 endif()
-set(cxx_template_linker "platform default")
-if(CMAKE_LINKER_TYPE)
-  set(cxx_template_linker "user selection: ${CMAKE_LINKER_TYPE}")
-elseif(CXX_TEMPLATE_PREFER_LLD
-       AND CMAKE_C_COMPILER_ID MATCHES "Clang" AND NOT APPLE)
-  if(MSVC)
-    find_program(CXX_TEMPLATE_LLD NAMES lld-link NO_CMAKE_FIND_ROOT_PATH)
-  else()
-    find_program(CXX_TEMPLATE_LLD NAMES ld.lld NO_CMAKE_FIND_ROOT_PATH)
-  endif()
-  if(CXX_TEMPLATE_LLD)
-    set(cxx_template_linker "LLD (${CXX_TEMPLATE_LLD})")
-    set(cxx_template_use_lld TRUE)
-  endif()
-endif()
-message(STATUS "First-party linker: ${cxx_template_linker}")
+message(STATUS "First-party linker: ${CMAKE_LINKER_TYPE}")
 function(cxx_template_configure_target target)
   set_target_properties(
     ${target}
@@ -70,9 +55,6 @@ function(cxx_template_configure_target target)
     set_target_properties(
       ${target}
       PROPERTIES MSVC_RUNTIME_LIBRARY MultiThreadedDLL)
-  endif()
-  if(cxx_template_use_lld)
-    set_target_properties(${target} PROPERTIES LINKER_TYPE LLD)
   endif()
   if(MSVC)
     target_compile_options(

@@ -69,7 +69,12 @@ make format-check
 
 `BUILD_DIR`, `JOBS`, `PREFIX`, `C_COMPILER`, `CXX_COMPILER`, and `CMAKE_ARGS`
 customize the Makefile commands. For example, `C_COMPILER=gcc CXX_COMPILER=g++`
-selects GCC. Direct CMake users can run `cmake --preset debug`,
+selects GCC. By default, CMake tries Clang, then GCC, then MSVC. It prefers mold, then GNU gold
+for native Linux ELF builds when available, then the matching LLD, GNU BFD,
+or Microsoft linker, followed by the platform linker and `ld`. Set `CMAKE_UTILS_BUILD_SYSTEM_ORDER`,
+`CMAKE_UTILS_COMPILER`, `CMAKE_UTILS_LINKER_ORDER`, or `CMAKE_UTILS_LINKER` via `CMAKE_ARGS` or `-D`
+to change that choice. Explicit CMake compiler settings and toolchains take
+precedence. Direct CMake users can run `cmake --preset debug`,
 `cmake --build --preset debug`, and `ctest --preset debug`. Presets also include
 Release, RelWithDebInfo, MinSizeRel, shared-only, static-only, minimal,
 ASan/UBSan, TSan and coverage configurations. Personal CMake presets belong in
